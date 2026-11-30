@@ -33,7 +33,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "jose": "^6.2.18",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.82.0",
     "next": "~16.4.6",
     "prisma": "7.10.1",
     "react": "19.3.1",
@@ -46,7 +46,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/bcryptjs": "^3.0.0",
-    "@types/node": "^22.20.5",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "10.15.0",
