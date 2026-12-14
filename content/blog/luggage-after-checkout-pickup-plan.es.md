@@ -18,7 +18,7 @@ tldr: |
   - Comunica el plan a quien limpia y confirma la recogida por separado de la limpieza terminada.
 ---
 
-Un huésped tiene un tren por la noche y pregunta si puede dejar dos maletas hasta la tarde. Aceptar es fácil; devolverlas puede ser más complicado. Para cuando vuelva, quien limpia podría haberse marchado y el siguiente huésped estar usando el alojamiento.
+Imagina que un huésped tiene un tren por la noche y pregunta si puede dejar dos maletas hasta la tarde. Aceptar es fácil; devolverlas puede ser más complicado. Para cuando vuelva, quien limpia podría haberse marchado y el siguiente huésped estar usando el alojamiento.
 
 Decide cómo saldrán las maletas antes de aceptar que se queden. Esta guía trata del depósito previsto después de la salida, no de un objeto encontrado más tarde bajo una cama. El objetivo es organizar una recogida que no dependa de seguir accediendo al alojamiento.
 

@@ -18,7 +18,7 @@ tldr: |
   - Transmettez le plan à l’intervenant, puis confirmez le retrait séparément de la fin du ménage.
 ---
 
-Un voyageur prend le train en soirée et demande à laisser deux sacs jusqu’à l’après-midi. Accepter est facile ; organiser leur restitution peut l’être moins. Au moment du retrait, la personne chargée du ménage peut être partie et le voyageur suivant déjà installé.
+Imaginons qu’un voyageur prenne le train en soirée et demande à laisser deux sacs jusqu’à l’après-midi. Accepter est facile ; organiser leur restitution peut l’être moins. Au moment du retrait, la personne chargée du ménage peut être partie et le voyageur suivant déjà installé.
 
 Décidez comment les bagages repartiront avant d’accepter qu’ils restent. Ce guide concerne un dépôt prévu après le départ, pas un objet découvert plus tard sous un lit. L’objectif est une restitution qui ne dépende pas d’un accès prolongé au logement.
 

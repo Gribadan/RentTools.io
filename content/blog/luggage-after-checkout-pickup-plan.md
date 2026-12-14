@@ -18,7 +18,7 @@ tldr: |
   - Tell the cleaner the agreed plan, then confirm collection without confusing it with cleaning completion.
 ---
 
-A departing guest has an evening train and asks to leave two bags until the afternoon. Saying yes is easy; arranging their return can be harder. By collection time, the cleaner may have left and the next guest may be using the home.
+Imagine a departing guest with an evening train: they ask to leave two bags until the afternoon. Saying yes is easy; arranging their return can be harder. By collection time, the cleaner may have left and the next guest may be using the home.
 
 Decide how the bags will leave before agreeing that they can stay. This guide covers planned storage after checkout, rather than an item discovered later under a bed. The practical goal is a collection arrangement that does not depend on continuing access to the rental.
 

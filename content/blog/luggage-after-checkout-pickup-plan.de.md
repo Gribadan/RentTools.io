@@ -18,7 +18,7 @@ tldr: |
   - Informieren Sie die Reinigungskraft und bestätigen Sie die Abholung unabhängig vom Reinigungsabschluss.
 ---
 
-Ein abreisender Gast fährt erst abends mit dem Zug und möchte zwei Taschen bis zum Nachmittag lassen. Eine Zusage ist schnell gemacht. Bei der Abholung kann die Reinigungskraft aber bereits weg sein und der nächste Gast die Unterkunft nutzen.
+Angenommen, ein abreisender Gast fährt erst abends mit dem Zug und möchte zwei Taschen bis zum Nachmittag lassen. Eine Zusage ist schnell gemacht. Bei der Abholung kann die Reinigungskraft aber bereits weg sein und der nächste Gast die Unterkunft nutzen.
 
 Klären Sie, wie das Gepäck abgeholt wird, bevor Sie zustimmen, dass es bleiben darf. Hier geht es um geplante Aufbewahrung nach dem Check-out, nicht um einen später unter dem Bett gefundenen Gegenstand. Ziel ist eine Rückgabe, die keinen weiteren Zutritt zur Unterkunft voraussetzt.
 
