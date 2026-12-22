@@ -15,7 +15,9 @@ start a production deployment. There is no automatic production deployment.
 
 The public [CI workflow](../.github/workflows/ci.yml) builds a native
 `linux/arm64` release image off-host after checks pass on the exact `master`
-revision. Its `renttools-arm64-<full SHA>` artifact contains:
+revision, including a successful high/critical audit. Blog-only pushes skip
+image creation. A manual CI dispatch on `master` always runs full checks when
+an application image is needed. The `renttools-arm64-<full SHA>` artifact contains:
 
 - `renttools-arm64.tar.gz`: Docker image archive, tagged `renttools-site:<full SHA>`.
 - `image.json`: CI image identity, platform, revision label and filesystem layers.
@@ -35,7 +37,12 @@ Do not upload a shared-host administrator key to GitHub Actions.
 
 ## Prepare and verify
 
-1. Confirm the explicit release instruction, approved Git SHA and successful CI.
+1. Confirm the explicit release instruction, approved Git SHA and successful full CI.
+   On the release workstation, run
+   `node scripts/ci-audit-report.mjs --release <full-approved-SHA>` before
+   importing an image, including a previously built artifact. This checks the
+   approved lockfile against current advisories. Stop on any nonzero exit,
+   including high/critical findings and unavailable or invalid audit reports.
    Read the live host policy and check `/home/ubuntu/bin/devbox status` and
    `/home/ubuntu/bin/projectctl check renttools`. Record other running containers'
    IDs, start times and restart counts for comparison after release.
