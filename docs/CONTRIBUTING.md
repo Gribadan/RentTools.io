@@ -121,14 +121,15 @@ clear the queue.
 
 ## CI
 
-- Every PR runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) on GitHub Actions: `npm ci`, `npx next build`, `npx vitest run`. No secrets are required — the build is hermetic.
-- **PRs need a green CI before review.** Read the failed step: a new dependency
-  advisory can block unchanged source, just as type, build and test failures can
-  block a change. Fix the cause and validate locally before pushing another commit.
+- Every PR runs [Build + tests](../.github/workflows/ci.yml), repository policy,
+  secret checks, blog validation, the production build and CodeQL. Blog-only
+  diffs run focused rendering tests. All other diffs also run workflow lint,
+  the dependency audit, the full test suite, Docker and SQLite migration checks.
 - The CI badge at the top of [README.md](../README.md) reflects the latest `master` build.
 - The dependency audit records blocking packages and advisory links in the job
   summary and error annotations, including when the registry cannot be checked.
-  npm update proposals are checked daily; the high/critical gate remains required.
+  The [daily audit](../.github/workflows/dependency-audit.yml) checks the lockfile
+  independently. High or critical findings block full CI and application releases.
 - Blog changes follow [the publishing procedure](BLOG-PUBLISHING.md), including
   PR review and a separate, explicitly authorized production release.
 
