@@ -170,7 +170,8 @@ processed CodeQL result are not verified security coverage.
 - Failed tests/build/audit: inspect the failed step and fix its cause.
 - No jobs: validate workflow syntax; CI runs checksum-verified `actionlint`.
 - Missing CodeQL on Dependabot: verify advanced setup and both language results.
-- ARM64 skipped on a PR: expected; it is built after successful `master` CI.
+- ARM64 is expected to skip on PRs and blog-only pushes. It requires full
+  `master` CI with a successful audit.
 
 Audit failures need dependency updates, not blind retries or disabling the gate.
 Keep major toolchain upgrades separate from routine patch/minor updates.
@@ -184,8 +185,8 @@ and production failure alerts visible; avoid a blanket filter for GitHub mail.
 - [ ] Source PRs and authors are linked/credited
 - [ ] Required review and CI are green on the final head; both CodeQL languages have processed results
 - [ ] `npm ci` succeeds from a clean dependency tree
-- [ ] `npm audit --audit-level=high` succeeds
-- [ ] `npx prisma generate`, `npm test`, and `npm run build` succeed
+- [ ] For blog-only changes, follow [the editorial checks](BLOG-PUBLISHING.md)
+- [ ] For full CI, the high/critical audit, Prisma generation, all tests and build succeed
 - [ ] Browser-only behavior has manual evidence
 - [ ] Production configuration is ready; automated backup destination and restore drill are healthy
 - [ ] Rollback path is written in the PR

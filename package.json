@@ -24,7 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@google/generative-ai": "0.24.1",
     "@prisma/adapter-libsql": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -54,7 +54,7 @@
     "tailwindcss": "^4",
     "tsx": "4.23.16",
     "typescript": "^6",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "vite": "8.3.7",

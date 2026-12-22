@@ -8,12 +8,13 @@ release; publishing a source commit does not deploy the hosted application.
    locale's frontmatter, internal links, TL;DR and FAQ.
 2. Start a topic branch from current `master`, for example
    `git switch -c codex/blog-topic`. Keep all translations and the cover together.
-3. Run `npm audit --audit-level=high`, `npx tsc --noEmit`,
-   `npx vitest run src/lib/markdown.test.ts` and `npm run build`. Content changes
-   still use the application dependency graph, so a new security advisory can
-   block a post even when its Markdown is valid. A parsing check must use
-   synthetic data; never run the blog seeder against an operating database as a
-   validation shortcut.
+3. For ordinary files in `content/blog/*.md` and `public/blog-covers/*.webp`,
+   run `npm ci --no-audit`, `node scripts/check-blog.mjs`,
+   `npx vitest run src/lib/markdown.test.ts src/app/blog/seo.test.tsx` and
+   `npm run build`. The validator reads local sources using the publisher's
+   parser without running the seeder or connecting to a database. CI also runs
+   repository policy, secret checks and CodeQL. Any other changes require full
+   CI. The scheduled dependency audit runs independently of editorial work.
 4. Push the topic branch and open a PR using the repository template. Wait for
    required checks and review before merging. Do not push directly to `master`,
    bypass hooks or override a failed check to publish content.

@@ -71,13 +71,22 @@ describe("live calendar stream", () => {
     const response = await GET(request());
     const reader = response.body!.getReader();
     await reader.read();
-    for (let tick = 0; tick < 20; tick++) {
+    for (let tick = 1; tick < 20; tick++) {
       await vi.advanceTimersByTimeAsync(15_000);
       expect(decode((await reader.read()).value)).toBe(": heartbeat\n\n");
     }
-    expect((await reader.read()).done).toBe(true);
+    // Both timers expire at five minutes. Their order depends on the timer
+    // implementation, but the connection must close at that deadline.
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(mocks.unsubscribe).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     expect(mocks.unsubscribe).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
+    const last = await reader.read();
+    if (!last.done) {
+      expect(decode(last.value)).toBe(": heartbeat\n\n");
+      expect((await reader.read()).done).toBe(true);
+    }
   });
 
   it("refuses excess connections with a bounded retry hint", async () => {
