@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
+import { locales, parsePost } from './blog-source.mjs';
 import sharp from 'sharp';
 
 async function main() {
@@ -18,18 +17,10 @@ assert.ok(base === 'https://renttools.io' || (origin.protocol === 'http:' && ['l
 const token = process.env.BLOG_PUBLISH_TOKEN || (process.env.BLOG_PUBLISH_TOKEN_FILE && fs.readFileSync(process.env.BLOG_PUBLISH_TOKEN_FILE, 'utf8').trim());
 assert.ok(token && token.length >= 32, 'Private BLOG_PUBLISH_TOKEN or BLOG_PUBLISH_TOKEN_FILE is required');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
-const localeModule = ts.transpileModule(fs.readFileSync('src/lib/i18n/alternates.ts', 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-const { SUPPORTED_LOCALES: locales } = await import('data:text/javascript;base64,' + Buffer.from(localeModule).toString('base64'));
-// Reuse only the seeder's pure parser functions. Never execute seeder main or access a DB.
-const source = ts.createSourceFile('seed.ts', fs.readFileSync('prisma/seed-blog-posts.ts', 'utf8'), ts.ScriptTarget.Latest, true);
-const names = new Set(['extractTldrSection', 'extractFaqSection', 'parseFrontmatter', 'stripYamlQuotes']);
-const pure = source.statements.filter(n => ts.isFunctionDeclaration(n) && names.has(n.name?.text)).map(n => n.getText(source)).join('\n');
-const parser = vm.createContext({});
-vm.runInContext(ts.transpileModule(pure, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, parser);
 const posts = locales.map(locale => {
   const filename = `${slug}${locale === 'en' ? '' : '.' + locale}.md`;
   const raw = fs.readFileSync(path.join('content/blog', filename), 'utf8').replaceAll('\r\n', '\n');
-  const post = JSON.parse(JSON.stringify(parser.parseFrontmatter(raw, filename)));
+  const post = parsePost(raw, filename);
   assert.equal(post.slug, slug); assert.equal(post.locale, locale);
   assert.equal(post.status, 'published'); assert.ok(post.title && post.excerpt && post.body && post.tldr);
   return { ...post, sourceHash: digest(raw) };

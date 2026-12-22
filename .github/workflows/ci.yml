@@ -12,13 +12,17 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # An editorial push must not cancel an application image already building.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
     name: Build + tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      scope: ${{ steps.changes.outputs.scope }}
+      audit: ${{ steps.dependency-audit.outcome }}
 
     env:
       # Module-level Prisma init in src/lib/prisma.ts requires *some* DB env.
@@ -34,7 +38,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Select checks from the complete diff
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/ci-scope.mjs
+
       - name: Validate GitHub Actions workflows
+        if: steps.changes.outputs.scope != 'blog'
         env:
           ACTIONLINT_VERSION: "1.7.12"
           ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
@@ -62,8 +74,8 @@ jobs:
             exit 1
           fi
 
-          CHANGED=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-          has() { printf '%s\n' "$CHANGED" | grep -qx "$1"; }
+          CHANGED=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")
+          has() { printf '%s\n' "$CHANGED" | grep -Fqx "$1"; }
 
           if has prisma/schema.prisma && ! has prisma/push-schema.ts; then
             echo "::error::prisma/schema.prisma changed without production DDL in prisma/push-schema.ts."
@@ -133,29 +145,34 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      - name: Test GitHub status diagnostics
-        run: node --test scripts/github-pr-status.test.mjs
+      - name: Test CI policy and GitHub status diagnostics
+        if: steps.changes.outputs.scope != 'blog'
+        run: node --test scripts/ci-scope.test.mjs scripts/github-pr-status.test.mjs
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Audit dependencies (high/critical only)
         id: dependency-audit
-        # RT-21.9: gate merges to master on the absence of known
-        # high/critical CVEs. Moderate findings are surfaced via
-        # Dependabot PRs (.github/dependabot.yml) without blocking CI.
-        run: |
-          audit_status=0
-          npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit.json" || audit_status=$?
-          node scripts/ci-audit-report.mjs "$RUNNER_TEMP/npm-audit.json" "$audit_status"
+        if: steps.changes.outputs.scope != 'blog'
+        run: node scripts/ci-audit-report.mjs
+
+      - name: Validate blog translations, metadata, links and covers
+        run: node scripts/check-blog.mjs
 
       - name: Type-check + production build
         run: npx next build
 
       - name: Unit tests
+        if: steps.changes.outputs.scope != 'blog'
         run: npx vitest run
 
+      - name: Blog rendering tests
+        if: steps.changes.outputs.scope == 'blog'
+        run: npx vitest run src/lib/markdown.test.ts src/app/blog/seo.test.tsx
+
       - name: Validate production Docker image and SQLite migrations
+        if: steps.changes.outputs.scope != 'blog'
         env:
           IMAGE_SHA: ${{ github.sha }}
         run: |
@@ -198,7 +215,12 @@ jobs:
   arm-image:
     name: ARM64 release image
     needs: build-and-test
-    if: ${{ github.repository == 'Gribadan/RentTools.io' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
+    if: >-
+      github.repository == 'Gribadan/RentTools.io' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.build-and-test.outputs.scope == 'full' &&
+      needs.build-and-test.outputs.audit == 'success'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
     env:
