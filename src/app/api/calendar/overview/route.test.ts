@@ -165,6 +165,17 @@ describe("monthly calendar overview access and source projection", () => {
     expect(mocks.previousEvent.mock.calls[0][0].where.propertyId).toBe(1);
     expect(JSON.stringify(body)).not.toMatch(/Synthetic guest 44|private-/);
   });
+  it("splits a busy account into queries the database accepts", async () => {
+    const rows = Array.from({ length: 180 }, (_, index) => reservation(100 + index, 1, "2026-10-18", "2026-10-24", `busy-${index}`));
+    const sources = rows.map(row => ({ propertyId: 1, platform: "airbnb", uid: row.linkedEventUid, summary: "Synthetic busy source", startDate: "2026-10-18", endDate: "2026-10-24" }));
+    mocks.reservations.mockImplementation((query: Query) => Promise.resolve(runQuery(rows, query)));
+    mocks.events.mockImplementation((query: Query) => Promise.resolve(runQuery(sources, query)));
+    const parameters = (value: unknown): number => value !== null && typeof value === "object" && !(value instanceof Date) ? Object.values(value).reduce<number>((sum, item) => sum + parameters(item), 0) : 1;
+    const body = await (await GET(request())).json();
+    expect(body.properties[0].reservations).toHaveLength(180);
+    expect(body.properties[0].events).toHaveLength(180);
+    for (const [query] of [...mocks.reservations.mock.calls, ...mocks.events.mock.calls]) expect(parameters(query.where)).toBeLessThan(999);
+  });
   it("keeps strict monthly queries when cleaning is disabled", async () => {
     mocks.properties.mockImplementation((query: Query) => Promise.resolve(runQuery(propertyRows.map(property => ({ ...property, cleaningEnabled: false })), query)));
     await GET(request());

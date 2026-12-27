@@ -12,6 +12,9 @@ const reservationSelect = {
 const eventSelect = {
   propertyId: true, platform: true, uid: true, summary: true, startDate: true, endDate: true,
 } as const;
+// One query accepts a limited number of parameters, and every OR branch uses up to eight.
+const OR_BRANCHES = 50;
+const batches = <T>(items: T[]) => Array.from({ length: Math.ceil(items.length / OR_BRANCHES) }, (_, index) => items.slice(index * OR_BRANCHES, (index + 1) * OR_BRANCHES));
 const responseHeaders = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: NextRequest) {
@@ -108,20 +111,20 @@ export async function GET(request: NextRequest) {
         },
       ];
     });
-    if (sourceQueries.length > 0) {
+    for (const batch of batches(sourceQueries)) {
       events.push(...await prisma.calendarEvent.findMany({
-        where: { ...propertyScope, OR: sourceQueries }, select: eventSelect,
+        where: { ...propertyScope, OR: batch }, select: eventSelect,
         orderBy: [{ startDate: "asc" }, { uid: "asc" }],
       }));
     }
     const eventKey = (event: typeof events[number]) => `${event.propertyId}\u0000${event.platform}\u0000${event.uid}`;
     const uniqueEvents = [...new Map(events.map((event) => [eventKey(event), event])).values()]
       .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.uid.localeCompare(b.uid) || a.platform.localeCompare(b.platform));
-    if (uniqueEvents.length > 0) {
+    for (const batch of batches(uniqueEvents)) {
       const partners = await prisma.reservation.findMany({
         where: {
           ...propertyScope,
-          OR: uniqueEvents.flatMap((event) => [
+          OR: batch.flatMap((event) => [
             {
               propertyId: event.propertyId,
               linkedEventUid: event.uid,
