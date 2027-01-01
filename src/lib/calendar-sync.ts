@@ -1,3 +1,4 @@
+import { isPlatformAvailabilityBlock } from "@/lib/calendar-event-kind";
 import { prisma } from "@/lib/prisma";
 import { notifyPropertyChange } from "@/lib/live-events";
 import { addDays, parseICal, type ICalEvent } from "@/lib/ical";
@@ -69,6 +70,9 @@ async function fetchICal(url: string): Promise<{ events: ICalEvent[]; error?: st
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     const codes = transportErrorCodes(err);
+    if (codes.length === 1 && codes[0] === "ECONNREFUSED") {
+      return { events: [], error: "Connection refused before calendar download (ECONNREFUSED). Ask the provider to check access from RentTools." };
+    }
     return { events: [], error: codes.length > 0 ? `${msg} (${codes.join(", ")})` : msg };
   } finally {
     // Keep the timeout active while reading the body as well as the headers.
@@ -198,6 +202,24 @@ export async function syncAllCalendars(opts?: {
             const existingUIDs = new Set(existing.map((e) => e.uid));
             const existingByUID = new Map(existing.map((e) => [e.uid, e]));
             const fetchedUIDs = new Set(futureEvents.map((e) => e.uid));
+
+            // These feeds regenerate UIDs on every request. Keep the local
+            // identity only for an unchanged, unique availability interval
+            // whose previous UID disappeared from this same feed.
+            if (link.platform === "travanto" || link.platform === "ferienhausmiete-de") {
+              for (const event of futureEvents) {
+                if (existingUIDs.has(event.uid) ||
+                    !isPlatformAvailabilityBlock({ platform: link.platform, summary: event.summary })) continue;
+                const same = (other: ICalEvent) => other.startDate === event.startDate &&
+                  other.endDate === event.endDate && other.summary === event.summary;
+                const matches = existing.filter(same);
+                if (matches.length !== 1 || fetchedUIDs.has(matches[0].uid) ||
+                    futureEvents.filter(same).length !== 1) continue;
+                fetchedUIDs.delete(event.uid);
+                event.uid = matches[0].uid;
+                fetchedUIDs.add(event.uid);
+              }
+            }
 
             // Detect new events
             const newEvents = futureEvents.filter((e) => !existingUIDs.has(e.uid));
@@ -354,9 +376,11 @@ export async function syncAllCalendars(opts?: {
         summary.updatedEvents += updatedEvents.length;
         summary.removedEvents += removedUIDs.length;
 
-        if (newEvents.length > 0) {
+        const bookings = newEvents.filter(event =>
+          !isPlatformAvailabilityBlock({ platform: link.platform, summary: event.summary }));
+        if (bookings.length > 0) {
           await log(
-            `${propertyName} / ${link.platform}: ${newEvents.length} new booking(s) detected — ${newEvents.map((e) => `${e.summary || "Blocked"} (${e.startDate} → ${e.endDate})`).join(", ")}`,
+            `${propertyName} / ${link.platform}: ${bookings.length} new booking(s) detected — ${bookings.map((e) => `${e.summary || "Blocked"} (${e.startDate} → ${e.endDate})`).join(", ")}`,
             "success",
             propertyId
           );
