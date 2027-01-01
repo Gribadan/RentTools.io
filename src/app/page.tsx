@@ -1,3 +1,4 @@
+import { ProjectCredit } from "@/components/project-credit";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -1020,6 +1021,7 @@ export default async function HomePage() {
 
       {/* ─────────────── Footer ─────────────── */}
       <footer className="mt-auto border-t border-[var(--line)]">
+        <ProjectCredit locale={locale} />
         <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6">
           <div className="flex flex-col items-center justify-between gap-4 text-[12.5px] text-[var(--ink-3)] sm:flex-row">
             <p>{t.footer.copyright}</p>

@@ -1,3 +1,4 @@
+import { ProjectCredit } from "@/components/project-credit";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingHeader } from "@/components/marketing-header";
@@ -379,6 +380,7 @@ export default function PrivacyPage() {
       </main>
 
       <footer className="border-t border-[var(--line)]">
+        <ProjectCredit locale="en" />
         <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-[var(--ink-4)] sm:flex-row sm:px-6">
           <p>© 2026 RentTools · MIT License</p>
           <nav className="flex gap-4">

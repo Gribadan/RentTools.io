@@ -1,3 +1,6 @@
+import { getSetting } from "@/lib/site-settings";
+import { founder, supportUrl } from "@/lib/project";
+import { SupportProvider } from "@/components/project-support";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
@@ -111,7 +114,7 @@ const ORGANIZATION_JSON_LD = {
     height: 512,
   },
   sameAs: ["https://github.com/Gribadan/RentTools.io"],
-  founder: { "@type": "Person", name: "Ilya Asminkin" },
+  founder,
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer support",
@@ -127,7 +130,7 @@ const WEBSITE_JSON_LD = {
   url: SITE_URL,
   name: SITE_NAME,
   description: SITE_TAGLINE,
-  inLanguage: ["en", "ru"],
+  inLanguage: ["en", "ru", "de", "fr", "es"],
   publisher: { "@id": `${SITE_URL}/#organization` },
 };
 
@@ -149,6 +152,7 @@ export default async function RootLayout({
   // by middleware, which mirrors the URL prefix, so the lang attribute
   // and the body language always agree.
   const lang = await getLocale();
+  const paymentLink = process.env.RENTTOOLS_PAYPAL_URL || await getSetting("projectPayPalUrl", "");
   // Lift the session into the client provider so chrome that lives in
   // client components (MarketingHeader, etc.) can show the right state
   // without an extra fetch. getSession() already runs on every page that
@@ -183,8 +187,10 @@ export default async function RootLayout({
             session read; inside the body so it sticks above all page
             chrome via z-index. */}
         <Providers initialLocale={lang} initialSession={clientSession}>
-          <ImpersonationBanner />
-          {children}
+          <SupportProvider url={supportUrl(paymentLink)}>
+            <ImpersonationBanner />
+            {children}
+          </SupportProvider>
           {/* Floating feedback pill — site-wide on public pages. The
               component itself opts out on /dashboard, /admin, /g/, /invite/
               via usePathname so signed-in app surfaces stay uncluttered.

@@ -46,6 +46,7 @@ export async function GET() {
   lines.push("## Core docs");
   lines.push("");
   lines.push(`- [Home](${SITE_URL}/): Product overview, what it does, and how it compares to paid channel managers.`);
+  lines.push(`- [About RentTools](${SITE_URL}/about): Why [Ilya Asminkin](https://asminkin.com/) built RentTools for short-term rental hosts.`);
   lines.push(`- [Sign up](${SITE_URL}/signup): Create an account on the hosted instance.`);
   lines.push(`- [Privacy policy](${SITE_URL}/privacy): How RentTools stores and processes guest data.`);
   lines.push(`- [Terms](${SITE_URL}/terms): Service terms for the hosted instance.`);

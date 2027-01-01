@@ -1,5 +1,6 @@
 "use client";
 
+import { SupportButton } from "./project-support";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -813,6 +814,10 @@ export function TopBar({
 
                 <div className="my-1 h-px bg-[var(--line)]" />
 
+                <SupportButton onSelect={() => {
+                  userRef.current?.querySelector("button")?.focus();
+                  setUserDropdown(false);
+                }} />
                 <button
                   onClick={() => { onLogout(); setUserDropdown(false); }}
                   className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-rose-500 hover:bg-rose-500/10 transition-colors"
