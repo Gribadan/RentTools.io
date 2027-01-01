@@ -93,6 +93,20 @@ beforeEach(() => {
 });
 
 describe("calendar sync — durable linked reservation metadata", () => {
+  it.each(["travanto", "ferienhausmiete-de"])("keeps unchanged %s blocks stable across UID rotation", async platform => {
+    const summary = platform === "travanto" ? "Belegt von 19.08.2099 bis 23.08.2099" : "belegt";
+    mocks.calendarLinkFindMany.mockResolvedValue([{ ...link, platform }]);
+    mocks.calendarEventFindMany.mockResolvedValueOnce([{ ...oldEvent, platform, summary }]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(ical([
+      { uid: "rotated", start: oldEvent.startDate, end: oldEvent.endDate },
+    ]).replace("SUMMARY:Reserved", "SUMMARY:" + summary))));
+    expect(await syncAllCalendars({ propertyIds: [propertyId] })).toMatchObject({
+      newEvents: 0, updatedEvents: 0, removedEvents: 0, errors: 0,
+    });
+    expect(mocks.calendarEventUpsert).not.toHaveBeenCalled();
+    expect(mocks.calendarEventDeleteMany).not.toHaveBeenCalled();
+  });
+
   it("migrates claims and extensions by exact source platform on UID reissue", async () => {
     vi.stubGlobal(
       "fetch",

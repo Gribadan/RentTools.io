@@ -1,3 +1,4 @@
+import { isPlatformAvailabilityBlock } from "@/lib/calendar-event-kind";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -169,7 +170,7 @@ export async function GET(request: NextRequest) {
         })),
         events: uniqueEvents.filter((event) => event.propertyId === property.id).map((event) => ({
           platform: event.platform, uid: sourceId(event.platform, event.uid),
-          summary: canManage ? event.summary : event.platform === "airbnb" && (event.summary.includes("Not available") || event.summary.includes("Blocked")) ? "Blocked" : "Reserved",
+          summary: canManage ? event.summary : isPlatformAvailabilityBlock(event) ? "Blocked" : "Reserved",
           startDate: event.startDate, endDate: event.endDate,
         })),
         links: property.calendarLinks.map((link) => ({ platform: link.platform, bufferBefore: link.bufferBefore, bufferAfter: link.bufferAfter })),

@@ -38,6 +38,19 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2027-03-01T12:
 afterEach(() => vi.useRealTimers());
 
 describe("platform availability and confirmed stays", () => {
+  it("keeps mirrored inventory occupied without counting it as separate stays", () => {
+    const blocks = [
+      event("travanto", "Belegt von 08.03.2027 bis 14.03.2027"),
+      event("ferienhausmiete-de", "belegt"), event("traum-ferienwohnungen-de", ""),
+      event("hundeurlaub-de", "Belegt"), event("hometogo", "Not available"), event("vrbo", "Blocked"),
+    ];
+    const result = data(property([reservation(1)]), blocks);
+    expect(result.conflicts).toEqual([]);
+    expect(result.bars.filter(bar => bar.isAvailabilityBlock)).toHaveLength(blocks.length);
+    expect(result.bookingDates.has("2027-03-10")).toBe(true);
+    expect(data(property([reservation(1)]), [event("vrbo", "Reserved - Guest")]).conflicts.length).toBeGreaterThan(0);
+  });
+
   it("keeps an Airbnb availability block without inventing a conflict with a Direct stay", () => {
     const result = data(property([reservation(1)]), [event()]);
     expect(result.conflicts).toEqual([]);
