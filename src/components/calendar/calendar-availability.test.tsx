@@ -20,9 +20,9 @@ const property = (reservations: Reservation[] = []): Property => ({
 const event = (platform = "airbnb", summary = "Airbnb (Not available)", startDate = "2027-03-08", endDate = "2027-03-14"): CalendarEvent => ({
   id: 1, platform, summary, startDate, endDate, uid: `${platform}-${summary}`,
 });
-function data(p: Property, events: CalendarEvent[]): CalendarData {
+function data(p: Property, events: CalendarEvent[], links: Parameters<typeof useCalendarData>[2] = []): CalendarData {
   let result: CalendarData | undefined;
-  function Probe() { result = useCalendarData(p, events, [], []); return null; }
+  function Probe() { result = useCalendarData(p, events, links, []); return null; }
   renderToStaticMarkup(createElement(Probe));
   return result!;
 }
@@ -49,6 +49,21 @@ describe("platform availability and confirmed stays", () => {
     expect(result.bars.filter(bar => bar.isAvailabilityBlock)).toHaveLength(blocks.length);
     expect(result.bookingDates.has("2027-03-10")).toBe(true);
     expect(data(property([reservation(1)]), [event("vrbo", "Reserved - Guest")]).conflicts.length).toBeGreaterThan(0);
+  });
+
+  it("preserves buffers and cleaning while ignoring a mirrored block in conflicts", () => {
+    const p = { ...property(), cleaningEnabled: true };
+    const source = event("vrbo", "Blocked");
+    const links = [{ id: 1, propertyId: 1, platform: "vrbo", icalExportUrl: "", bufferBefore: 1,
+      bufferAfter: 1, lastError: null, lastFetchedAt: null, failureCount: 0, createdAt: p.createdAt }];
+    const buffered = data(p, [source], links);
+    expect(buffered.bufferDates.has("2027-03-15")).toBe(true);
+    expect(data(p, [source]).sameDayCleaningDates.has(source.endDate)).toBe(true);
+    const occupied = [source, event("airbnb", "Reserved")];
+    expect(data(p, occupied, links).conflicts).toEqual([]);
+    const conflict = data(p, [...occupied, event("vrbo", "Reserved")], links);
+    expect(conflict.conflictDates.size).toBe(6);
+    expect(conflict.conflicts[0].bookings).toHaveLength(2);
   });
 
   it("keeps an Airbnb availability block without inventing a conflict with a Direct stay", () => {
