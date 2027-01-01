@@ -27,8 +27,18 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 RUN --mount=type=secret,id=sentry_auth_token \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
     DATABASE_URL=file:/tmp/build.db JWT_SECRET=ci-only-build CRON_SECRET=ci-only-build \
-    npm run build \
+    RENTTOOLS_STANDALONE=1 npm run build \
     && rm -rf .next/cache
+
+# The migration command runs outside Next's traced request handlers.
+# Keep its dependency tree from the same locked install, without build tools.
+FROM build AS migrations
+WORKDIR /migration
+RUN cp /app/package-lock.json . && node -e 'const pkg = require("/app/package.json"); \
+    const lock = require("./package-lock.json"); \
+    const dependencies = Object.fromEntries(["@prisma/client", "@prisma/adapter-libsql", "dotenv", "tsx"].map(name => [name, lock.packages["node_modules/" + name].version])); \
+    require("fs").writeFileSync("package.json", JSON.stringify({dependencies, overrides: pkg.overrides}))' \
+    && npm ci --offline --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 
 FROM base AS runtime
 ARG GIT_COMMIT_SHA
@@ -36,8 +46,16 @@ LABEL org.opencontainers.image.source="https://github.com/Gribadan/RentTools.io"
       org.opencontainers.image.revision="${GIT_COMMIT_SHA}"
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 \
     GIT_COMMIT_SHA=${GIT_COMMIT_SHA}
-# Keep tsx and the Prisma DDL runner for the separately executed migration step.
-COPY --from=build --chown=node:node /app /app
+COPY --from=migrations --chown=node:node /migration/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/content ./content
+COPY --from=build --chown=node:node /app/prisma ./prisma
+COPY --from=build --chown=node:node /app/src/generated ./src/generated
+COPY --from=build --chown=node:node /app/package-lock.json /app/prisma.config.ts /app/next.config.ts /app/tsconfig.json ./
+# Let the standalone server listen on all container interfaces.
+RUN npm pkg set 'scripts.start=env -u HOSTNAME node server.js'
 USER node
 EXPOSE 3000
 CMD ["npm", "run", "start"]

@@ -1,4 +1,5 @@
 **
+!server.js
 !package.json
 !package-lock.json
 !prisma.config.ts

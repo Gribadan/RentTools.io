@@ -108,7 +108,9 @@ export function useCalendarData(
           isAvailabilityBlock: isPlatformAvailabilityBlock(ev),
         });
       }
-      const isAirbnbBlock = isPlatformAvailabilityBlock(ev);
+      // A marker can rule out a duplicate alert while still requiring
+      // the host's existing prep time. Only Airbnb skips prep by default.
+      const isAirbnbBlock = ev.platform === "airbnb" && isPlatformAvailabilityBlock(ev);
       if (!isAirbnbBlock) {
         allBookings.push({ start: ev.startDate, end: ev.endDate, platform, name: ev.summary });
       }
@@ -165,7 +167,7 @@ export function useCalendarData(
         // to participate in the cleaning-gap math — otherwise the
         // gap detection sees a phantom hole between the previous and
         // next stays and surfaces "Cleaning?" on the next checkin.
-        const matchedAirbnbBlock = !!ev.isAvailabilityBlock;
+        const matchedAirbnbBlock = ev.platform === "airbnb" && !!ev.isAvailabilityBlock;
         // UNION of event dates and reservation dates for both the bar
         // and the blocked-day accumulators. A host who claims a bar and
         // then edits its dates (typical when a platform's iCal truncates
@@ -383,7 +385,7 @@ export function useCalendarData(
       // Apr 19, ignoring that 2 of those days are blocked.
       const datesAbuttedByAirbnbBlockEnd = new Set<string>();
       for (const ev of syncedEvents) {
-        const isAirbnbBlock = isPlatformAvailabilityBlock(ev);
+        const isAirbnbBlock = ev.platform === "airbnb" && isPlatformAvailabilityBlock(ev);
         if (isAirbnbBlock) datesAbuttedByAirbnbBlockEnd.add(ev.endDate);
       }
 

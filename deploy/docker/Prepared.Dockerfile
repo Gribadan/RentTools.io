@@ -8,7 +8,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 \
 WORKDIR /app
 # npm/Prisma/Next already ran in the separately resource-capped container.
 # Never commit that container: its transient environment may hold build tokens.
-COPY --chown=node:node package.json package-lock.json prisma.config.ts next.config.ts tsconfig.json ./
+COPY --chown=node:node server.js* package.json package-lock.json prisma.config.ts next.config.ts tsconfig.json ./
 COPY --chown=node:node .next ./.next
 COPY --chown=node:node node_modules ./node_modules
 COPY --chown=node:node src ./src

@@ -34,6 +34,7 @@ const CSP_DIRECTIVES = [
 const CSP_HEADER_VALUE = CSP_DIRECTIVES.join("; ");
 
 const nextConfig: NextConfig = {
+  ...(process.env.RENTTOOLS_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   // Security headers. X-Frame-Options dates to RT-21.6 — kept for legacy
   // browsers that don't understand `frame-ancestors`. CSP added in RT-21.2.
   async headers() {
