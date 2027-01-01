@@ -43,7 +43,7 @@ const LOCALE_PREFIXES = SUPPORTED_LOCALES.filter((l) => l !== DEFAULT_LOCALE); /
 // Google. Keeping them off the prefix list means /ru/privacy redirects
 // to /privacy, which matches the user's intent (read the legal terms)
 // without lying about translation status.
-const LOCALIZABLE_PATHS = ["/", "/onboard", "/blog", "/login", "/signup", "/reset-password"];
+const LOCALIZABLE_PATHS = ["/", "/about", "/onboard", "/blog", "/login", "/signup", "/reset-password"];
 
 function detectLocaleFromPath(pathname: string): { locale: string; rest: string } | null {
   for (const loc of LOCALE_PREFIXES) {
@@ -70,6 +70,7 @@ const PUBLIC_PATHS = [
   "/login",
   "/signup",
   "/reset-password", // public password-reset page (unauthenticated by definition)
+  "/about",
   "/terms",
   "/privacy",
   "/onboard",

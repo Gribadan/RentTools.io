@@ -1,8 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS base
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates openssl sqlite3 \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:22-alpine AS base
+RUN apk add --no-cache ca-certificates openssl sqlite
 WORKDIR /app
 
 FROM base AS build
@@ -40,6 +38,16 @@ RUN cp /app/package-lock.json . && node -e 'const pkg = require("/app/package.js
     require("fs").writeFileSync("package.json", JSON.stringify({dependencies, overrides: pkg.overrides}))' \
     && npm ci --offline --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 
+# Only SQLite is used by the app and the migration runner. Drop the
+# other databases' WebAssembly compilers from both dependency trees.
+RUN for dir in /migration/node_modules /app/.next/standalone/node_modules; do \
+      # Alpine uses the musl variants of these native packages.
+      rm -rf "$dir"/@img/sharp-linux-* "$dir"/@img/sharp-libvips-linux-* "$dir"/@libsql/linux-*-gnu; \
+      for db in cockroachdb mysql postgresql sqlserver; do \
+        rm -f "$dir"/@prisma/client/runtime/query_compiler_*."$db".wasm-base64.*; \
+      done; \
+    done
+
 FROM base AS runtime
 ARG GIT_COMMIT_SHA
 LABEL org.opencontainers.image.source="https://github.com/Gribadan/RentTools.io" \
@@ -47,7 +55,7 @@ LABEL org.opencontainers.image.source="https://github.com/Gribadan/RentTools.io"
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 \
     GIT_COMMIT_SHA=${GIT_COMMIT_SHA}
 COPY --from=migrations --chown=node:node /migration/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=migrations --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/content ./content
