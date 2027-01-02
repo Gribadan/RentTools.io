@@ -79,6 +79,27 @@ export interface ChangelogEntry {
 // Newest first. The renderer never sorts — order here is order shown.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2027-01-02",
+    changes: [
+      {
+        kind: "improved",
+        text: "Manually added nights appear as Direct, and date warnings clear after checkout or a deliberate date edit.",
+      },
+      {
+        kind: "improved",
+        text: "Imported calendar dates show their source and explain where to check booking and payment status.",
+      },
+      {
+        kind: "improved",
+        text: "Reservation details now use your selected language.",
+      },
+      {
+        kind: "fixed",
+        text: "Pages still open when your browser blocks access to saved theme preferences.",
+      },
+    ],
+  },
+  {
     date: "2026-11-12",
     changes: [
       {
