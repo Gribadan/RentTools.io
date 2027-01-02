@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { claimOnboardingDraft } from "@/lib/onboarding";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, createSession } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -73,6 +74,8 @@ export async function POST(request: NextRequest) {
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
+
+    if (user.role !== "cleaner") await claimOnboardingDraft(user.id);
 
     return NextResponse.json({
       user: { id: user.id, username: user.username, role: user.role },
