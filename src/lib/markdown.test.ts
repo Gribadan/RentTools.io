@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractToc, readingMinutes, renderMarkdown, slugifyHeading, stripLeadingH1 } from "./markdown";
+import { extractToc, renderMarkdown, slugifyHeading, stripLeadingH1 } from "./markdown";
 
 describe("renderMarkdown — escaping", () => {
   it("escapes raw HTML in paragraphs", () => {
@@ -175,19 +175,6 @@ describe("stripLeadingH1", () => {
   });
 });
 
-describe("readingMinutes", () => {
-  it("rounds to whole minutes at ~220 wpm and never returns 0", () => {
-    expect(readingMinutes("word ".repeat(220).trim())).toBe(1);
-    expect(readingMinutes("word ".repeat(660).trim())).toBe(3);
-    expect(readingMinutes("hi")).toBe(1); // tiny posts still report 1 min
-  });
-
-  it("excludes fenced code from the word count", () => {
-    const noisy = "word ".repeat(50) + "\n\n```\n" + "x ".repeat(5000) + "\n```";
-    expect(readingMinutes(noisy)).toBe(1);
-  });
-});
-
 describe("renderMarkdown — security regression", () => {
   it("does not execute href smuggled via uppercase scheme", () => {
     expect(renderMarkdown("[x](JAVASCRIPT:alert(1))")).toBe("<p>x)</p>");
@@ -207,5 +194,19 @@ describe("renderMarkdown — security regression", () => {
 
   it("rejects protocol-relative URLs", () => {
     expect(renderMarkdown("[x](//evil.com)")).toBe("<p>x</p>");
+  });
+});
+
+describe("renderMarkdown — tables", () => {
+  it("names the column in every cell so that a phone can show rows as cards", () => {
+    const html = renderMarkdown('| A | **B** "x" | C |\n|---|---|---|\n| one | 1 | <b> |');
+    expect(html).toContain('<table class="wide figures">');
+    expect(html).toContain('<th scope="row">one</th><td data-label="B &quot;x&quot;"><span>1</span></td>');
+    expect(html).toContain("<span>&lt;b&gt;</span>");
+  });
+
+  it("sets only short second columns as figures", () => {
+    expect(renderMarkdown("| A | B |\n|---|---|\n| one | 30 min |")).toContain('<table class="figures">');
+    expect(renderMarkdown("| A | B |\n|---|---|\n| one | a long explanation in words |")).toContain("<table><thead>");
   });
 });

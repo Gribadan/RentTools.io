@@ -269,6 +269,9 @@ export function extractToc(md: string): TocEntry[] {
   return entries;
 }
 
+/** A second column this short holds figures: times, prices, percentages. */
+const LONGEST_FIGURE = 18;
+
 /**
  * Render a parsed markdown document to safe HTML. The output is always
  * static markup with no inline event handlers, no scripts, no stylesheets —
@@ -343,13 +346,25 @@ export function renderMarkdown(md: string): string {
       if (rows.length === 0) continue;
       const [header, ...body] = rows;
       const headerCells = header
-        .map((c) => `<th>${renderInline(escapeHtml(c))}</th>`)
+        .map((c) => `<th scope="col">${renderInline(escapeHtml(c))}</th>`)
         .join("");
+      // The first cell names the row; the others carry their column name, so
+      // a phone can show a wide table as cards.
+      const label = (index: number) => escapeHtml((header[index] ?? "").replace(/[*`_]/g, ""));
+      const kinds = [
+        header.length > 2 && "wide",
+        body.every((row) => (row[1] ?? "").length <= LONGEST_FIGURE) && "figures",
+      ].filter(Boolean);
+      const kind = kinds.length > 0 ? ` class="${kinds.join(" ")}"` : "";
       const bodyRows = body
         .map(
           (row) =>
             `<tr>${row
-              .map((c) => `<td>${renderInline(escapeHtml(c))}</td>`)
+              .map((c, index) =>
+                index === 0
+                  ? `<th scope="row">${renderInline(escapeHtml(c))}</th>`
+                  : `<td data-label="${label(index)}"><span>${renderInline(escapeHtml(c))}</span></td>`,
+              )
               .join("")}</tr>`,
         )
         .join("");
@@ -360,7 +375,7 @@ export function renderMarkdown(md: string): string {
       // table-row inside a table). Wrapper keeps the table as a real
       // table so cells distribute width across the container.
       out.push(
-        `<div class="md-table-scroll"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>`,
+        `<div class="md-table-scroll"><table${kind}><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>`,
       );
       continue;
     }
@@ -382,17 +397,6 @@ export function renderMarkdown(md: string): string {
  */
 export function renderInlineSafe(text: string): string {
   return renderInline(escapeHtml(text));
-}
-
-/**
- * Estimate reading time in whole minutes for a markdown body. Strips
- * fenced code, then counts whitespace-separated tokens. 220 wpm matches
- * Medium / Substack defaults.
- */
-export function readingMinutes(md: string): number {
-  const text = md.replace(/```[\s\S]*?```/g, "");
-  const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 220));
 }
 
 /**
