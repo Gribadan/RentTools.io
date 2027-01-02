@@ -11,8 +11,11 @@ import { JsonLd } from "@/components/json-ld";
 import { getLocale } from "@/lib/i18n/server";
 import { getSession } from "@/lib/auth";
 import "./globals.css";
+import "../styles/site.css";
 
 const inter = Inter({
+  axes: ["opsz"],
+  style: ["normal", "italic"],
   variable: "--font-sans",
   subsets: ["latin", "cyrillic"],
 });

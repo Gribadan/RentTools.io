@@ -35,7 +35,7 @@ function writeTheme(t: Theme) {
  * the inline boot script in layout.tsx has already set the class by the
  * time this mounts.
  */
-export function ThemeToggle({ className = "" }: { className?: string }) {
+export function ThemeToggle({ className = "", labels }: { className?: string; labels?: { dark: string; light: string } }) {
   const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
 
@@ -52,7 +52,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   }
 
   const next: Theme = theme === "light" ? "dark" : "light";
-  const label = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+  const label = theme === "light" ? labels?.dark ?? "Switch to dark mode" : labels?.light ?? "Switch to light mode";
 
   return (
     <button

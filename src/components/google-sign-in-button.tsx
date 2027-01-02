@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 interface Props {
   /** Optional same-origin path the user lands on after a successful sign-in. */
   next?: string;
   /** Localised label, e.g. "Continue with Google" / "Войти через Google". */
   label: string;
+  /** Word between this button and the form below it. */
+  divider: string;
 }
 
 /**
@@ -17,39 +19,34 @@ interface Props {
  * Renders nothing if the public Google client ID isn't baked into the
  * build, so a self-hoster who hasn't set up OAuth doesn't see a dead button.
  */
-export function GoogleSignInButton({ next, label }: Props) {
-  // The check runs on the client because NEXT_PUBLIC_* values are inlined
-  // at build time but the *server* layer of this component would render
-  // identically on every request. Using state avoids a hydration mismatch.
-  const [enabled, setEnabled] = useState(false);
-  useEffect(() => {
-    setEnabled(Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID));
-  }, []);
-
-  if (!enabled) return null;
+export function GoogleSignInButton({ next, label, divider }: Props) {
+  if (!CLIENT_ID) return null;
 
   const href = next ? `/api/auth/google?next=${encodeURIComponent(next)}` : "/api/auth/google";
 
   return (
-    <a
-      href={href}
-      // Tell crawlers not to follow this anchor — robots.txt already
-      // blocks /api/auth/google, so without nofollow Google still
-      // queues each per-page variant ("?next=/blog/...") as "discovered
-      // but blocked" and burns crawl budget on a redirect endpoint that
-      // can never be indexed.
-      rel="nofollow"
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-[var(--line-2)] bg-[var(--bg)] text-[14px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-3)]"
-    >
-      <GoogleGlyph />
-      <span>{label}</span>
-    </a>
+    <>
+      <a
+        href={href}
+        // Tell crawlers not to follow this anchor — robots.txt already
+        // blocks /api/auth/google, so without nofollow Google still
+        // queues each per-page variant ("?next=/blog/...") as "discovered
+        // but blocked" and burns crawl budget on a redirect endpoint that
+        // can never be indexed.
+        rel="nofollow"
+        className="goo"
+      >
+        <GoogleGlyph />
+        <span className="tx">{label}</span>
+      </a>
+      <div className="or">{divider}</div>
+    </>
   );
 }
 
 function GoogleGlyph() {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
       <path
         fill="#FFC107"
         d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"

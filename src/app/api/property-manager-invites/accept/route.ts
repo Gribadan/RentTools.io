@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
     const invite = await prisma.propertyManagerInvite.findUnique({
       where: { token },
       include: {
-        property: { select: { id: true, name: true } },
+        property: { select: { id: true, name: true, userId: true } },
         createdBy: { select: { username: true } },
       },
     });
@@ -137,7 +137,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({
-      status: invite.acceptedById === session.userId ? "already_accepted" : "valid",
+      status: invite.property.userId === session.userId ? "own" : invite.acceptedById === session.userId ? "already_accepted" : "valid",
       propertyId: invite.propertyId,
       propertyName: invite.property.name,
       invitedBy: invite.createdBy.username,

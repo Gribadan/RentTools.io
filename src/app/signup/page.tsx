@@ -1,45 +1,53 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useI18n } from "@/lib/i18n/context";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
-import { MarketingHeader } from "@/components/marketing-header";
-import { AuthDivider, AuthError, AuthInput, AuthLabel, AuthSubmit } from "@/components/auth-form";
+import { Headline } from "@/components/site/accent";
+import { CodeInput, EMAIL_PATTERN, NewPassword, passwordProblem, ResendCode, retryAfter, safeNext, useCountdown, useShake } from "@/components/site/auth-fields";
+import { House } from "@/components/site/house";
+import { HousedPage } from "@/components/site/housed-page";
+import { AUTH_COPY, type AuthCopy } from "@/lib/i18n/auth-copy";
+import { useI18n } from "@/lib/i18n/context";
+import { passwordIssue } from "@/lib/security/password-strength";
 
-function safeNext(raw: string | null): string {
-  if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
-  return raw;
-}
+const CODE_PROBLEMS = { expired: "codeOld", attempts: "codeAttempts", wrong: "codeWrong" } as const;
+const RESEND_SECONDS = 30;
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={<div className="editorial min-h-screen bg-[var(--bg)]" />}>
-      <SignupPageInner />
+    <Suspense fallback={<div className="editorial site housed" />}>
+      <Signup />
     </Suspense>
   );
 }
 
-function SignupPageInner() {
+function post(url: string, body: object): Promise<Response> {
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+function Signup() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const next = safeNext(searchParams.get("next"));
-  const { t } = useI18n();
-  // Two steps: "form" collects email + password and triggers the
-  // verification email; "verify" collects the 6-digit code that
-  // actually creates the account.
-  const [step, setStep] = useState<"form" | "verify">("form");
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const carried = next === "/dashboard" ? undefined : next;
+  const { locale } = useI18n();
+  const t = AUTH_COPY[locale];
+  const [step, setStep] = useState<"form" | "code" | "closed">("form");
+  const [supportEmail, setSupportEmail] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ field?: "email" | "password"; text: string } | null>(null);
+  const [taken, setTaken] = useState(false);
   const [notice, setNotice] = useState("");
-  const [loading, setLoading] = useState(false);
-  // null = still loading config, true = signup is enabled, false = disabled
-  const [signupEnabled, setSignupEnabled] = useState<boolean | null>(null);
-  const [supportEmail, setSupportEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [peeking, setPeeking] = useState(false);
+  const [wait, startWait] = useCountdown();
+  const [shake, shakeNow] = useShake();
 
   useEffect(() => {
     let cancelled = false;
@@ -47,247 +55,176 @@ function SignupPageInner() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { signup_enabled?: boolean; support_email?: string } | null) => {
         if (cancelled) return;
-        setSignupEnabled(data?.signup_enabled !== false);
         setSupportEmail(data?.support_email ?? "");
+        if (data?.signup_enabled === false) setStep("closed");
       })
-      .catch(() => {
-        if (!cancelled) setSignupEnabled(true);
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Step 1 — send the verification email.
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  const emailOk = EMAIL_PATTERN.test(email.trim());
+  const issue = passwordIssue(password, email);
+
+  const fail = (text: string, field?: "email" | "password") => {
+    setError({ text, field });
     setNotice("");
+    shakeNow();
+  };
+
+  const sendCode = async (): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
     try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || t("signup.failed"));
-        return;
+      const response = await post("/api/auth/signup", { email, password });
+      if (response.ok) {
+        setCode("");
+        startWait(RESEND_SECONDS);
+        return true;
       }
+      if (response.status === 409) {
+        setTaken(true);
+        setStep("form");
+        shakeNow();
+      } else if (response.status === 403) setStep("closed");
+      else if (response.status === 429) fail(t.wait(`0:${String(retryAfter(response)).padStart(2, "0")}`));
+      else fail(response.status === 502 ? t.signup.mailFailed : t.serverError);
+    } catch {
+      fail(t.offline);
+    } finally {
+      setBusy(false);
+    }
+    return false;
+  };
+
+  const submitForm = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setTaken(false);
+    if (!email.trim()) return fail(t.emailEmpty, "email");
+    if (!emailOk) return fail(t.emailTypo, "email");
+    if (issue) return fail(passwordProblem(issue, t), "password");
+    if (await sendCode()) setStep("code");
+  };
+
+  const verify = async (value: string) => {
+    if (busy || done) return;
+    if (value.length < 6) return fail(t.codeShort);
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await post("/api/auth/verify-email", { email, code: value });
+      if (response.ok) {
+        setDone(true);
+        setNotice("");
+        router.push(next);
+        return router.refresh();
+      }
+      if (response.status === 409) {
+        setTaken(true);
+        return setStep("form");
+      }
+      if (response.status === 429) return fail(t.wait(`0:${String(retryAfter(response)).padStart(2, "0")}`));
+      const reason = ((await response.json().catch(() => ({}))) as { reason?: keyof typeof CODE_PROBLEMS }).reason;
       setCode("");
-      setStep("verify");
+      if (reason && reason !== "wrong") startWait(0);
+      fail(reason ? t[CODE_PROBLEMS[reason]] : t.serverError);
     } catch {
-      setError(t("login.connectionError"));
+      fail(t.offline);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  // Step 2 — confirm the code; the account is created here.
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/auth/verify-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || t("signup.failed"));
-        return;
-      }
-      router.push(next);
-      router.refresh();
-    } catch {
-      setError(t("login.connectionError"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Re-trigger the signup email with the same credentials.
-  const handleResend = async () => {
-    setLoading(true);
-    setError("");
-    setNotice("");
-    try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || t("signup.failed"));
-        return;
-      }
-      setNotice(t("signup.resent"));
-    } catch {
-      setError(t("login.connectionError"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const built = step === "code";
+  const walls = built || emailOk || step === "closed";
+  const roofed = built || (emailOk && !issue) || step === "closed";
   return (
-    <div className="editorial min-h-screen flex flex-col">
-      <MarketingHeader softLocaleSwitch />
-
-      {/* ── Main ── */}
-      <main className="flex flex-1 items-center justify-center px-6 py-10 sm:py-14">
-        <div className="w-full max-w-[360px]">
-          <div className="mb-7 text-center">
-            <h1 className="display text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
-              {step === "verify" ? t("signup.checkEmailTitle") : t("signup.title")}
-            </h1>
-            <p className="mt-2 text-[14px] text-[var(--ink-3)]">
-              {step === "verify"
-                ? t("signup.checkEmailSubtitle", { email })
-                : t("signup.subtitle")}
-            </p>
-          </div>
-
-          {signupEnabled === false ? (
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 text-[14px] text-[var(--ink-2)]">
-              <p className="font-medium text-[var(--ink)]">Signups are temporarily disabled</p>
-              <p className="mt-2 text-[var(--ink-3)]">
-                We&apos;re not accepting new accounts right now. Please check back later
-                {supportEmail ? (
-                  <>
-                    {" "}or contact{" "}
-                    <a className="text-[var(--ink)] underline" href={`mailto:${supportEmail}`}>
-                      {supportEmail}
-                    </a>
-                    .
-                  </>
-                ) : (
-                  "."
-                )}
+    <HousedPage softLocaleSwitch className={done ? "arrived" : ""}>
+      <House plan state={`${walls ? "walls" : ""}${roofed ? " roofed" : ""}${built ? " smoking" : ""}${done ? " lit" : ""}${typing && walls && !built && !peeking ? " shut" : ""}`}>
+        {step === "closed" && <Closed t={t} supportEmail={supportEmail} />}
+        {step === "form" && (
+          <form className={`body ${shake}`} onSubmit={submitForm} noValidate>
+            <h1><Headline text={t.signup.title} /></h1>
+            <p className="sub">{params.get("from") === "onboard" ? t.signup.subOnboard : t.signup.sub}</p>
+            <GoogleSignInButton next={carried} label={t.signup.google} divider={t.or} />
+            <div className="lab"><label htmlFor="email">{t.email}</label></div>
+            <div className={`fld${taken || error?.field === "email" ? " er" : ""}`}>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => { setEmail(event.target.value); setError(null); setTaken(false); }}
+              />
+            </div>
+            <NewPassword
+              t={t}
+              label={t.password}
+              value={password}
+              issue={issue}
+              invalid={error?.field === "password"}
+              onPeek={setPeeking}
+              onChange={(event) => { setPassword(event.target.value); setError(null); }}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+            />
+            {error && <p className="msg er" role="alert">{error.text}</p>}
+            {taken && (
+              <p className="msg er" role="alert">
+                {t.signup.taken[0]}<Link href="/login">{t.signup.taken[1]}</Link>{t.signup.taken[2]}<Link href="/reset-password">{t.signup.taken[3]}</Link>{t.signup.taken[4]}
               </p>
-            </div>
-          ) : step === "verify" ? (
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-7">
-              <form onSubmit={handleVerify} className="space-y-4">
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="code">{t("signup.code")}</AuthLabel>
-                  <AuthInput
-                    id="code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                    placeholder={t("signup.codePlaceholder")}
-                    className="text-center text-[18px] tracking-[0.4em]"
-                    autoFocus
-                    required
-                  />
-                </div>
+            )}
+            <button className="btn pri" type="submit"><span className="tx">{busy ? t.sendingCode : t.sendCode}</span></button>
+          </form>
+        )}
+        {built && (
+          <form className={`body ${shake}`} onSubmit={(event) => { event.preventDefault(); void verify(code); }} noValidate>
+            <h1><Headline text={t.signup.checkTitle} /></h1>
+            <p className="sub">
+              {t.signup.checkSub} <b>{email}</b><br />
+              <button type="button" className="lnk" onClick={() => { setStep("form"); setError(null); setNotice(""); }}><span className="tx">{t.signup.change}</span></button>
+            </p>
+            <label className="cl" htmlFor="code">{t.codeLabel}</label>
+            <CodeInput
+              value={code}
+              invalid={Boolean(error)}
+              done={done}
+              onChange={(value) => {
+                setCode(value);
+                setError(null);
+                setNotice("");
+                if (value.length === 6) void verify(value);
+              }}
+            />
+            {error && <p className="msg er ce" role="alert">{error.text}</p>}
+            {notice && <p className="msg ce" role="status">{notice}</p>}
+            <button className="btn pri" type="submit" aria-busy={done}><span className="tx">{done ? t.signup.busy : t.signup.submit}</span></button>
+            <p className="re">{t.codeLife}<br />{t.codeSpam}</p>
+            <ResendCode t={t} wait={wait} hidden={done} onResend={async () => { if (await sendCode()) setNotice(t.codeResent); }} />
+          </form>
+        )}
+      </House>
+      <div className="join">
+        <span>
+          <span className="tx">{t.signup.ask}</span>
+          {/* nofollow only with ?next=: those are endless variants of one page */}
+          <Link href={carried ? `/login?next=${encodeURIComponent(next)}` : "/login"} rel={carried ? "nofollow" : undefined}><span className="tx">{t.signup.link}</span></Link>
+        </span>
+      </div>
+    </HousedPage>
+  );
+}
 
-                {error && <AuthError message={error} />}
-                {notice && (
-                  <div
-                    role="status"
-                    className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[13px] text-emerald-600 dark:text-emerald-400"
-                  >
-                    {notice}
-                  </div>
-                )}
-
-                <AuthSubmit loading={loading} disabled={code.length !== 6}>
-                  {loading ? t("signup.verifying") : t("signup.verify")}
-                </AuthSubmit>
-              </form>
-
-              <div className="mt-4 flex items-center justify-between text-[13px]">
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={loading}
-                  className="text-[var(--ink-3)] underline-offset-2 hover:text-[var(--ink)] hover:underline disabled:opacity-50"
-                >
-                  {t("signup.resendCode")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep("form");
-                    setError("");
-                    setNotice("");
-                  }}
-                  disabled={loading}
-                  className="text-[var(--ink-3)] underline-offset-2 hover:text-[var(--ink)] hover:underline disabled:opacity-50"
-                >
-                  {t("signup.useDifferentEmail")}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-7">
-              <div className="mb-4 space-y-3">
-                <GoogleSignInButton
-                  next={next !== "/dashboard" ? next : undefined}
-                  label={t("signup.continueWithGoogle")}
-                />
-                <AuthDivider label={t("login.or")} />
-              </div>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="email">{t("login.email")}</AuthLabel>
-                  <AuthInput
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("login.emailPlaceholder")}
-                    autoFocus
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="password">{t("login.password")}</AuthLabel>
-                  <AuthInput
-                    id="password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t("login.passwordPlaceholder")}
-                    required
-                    minLength={8}
-                  />
-                </div>
-
-                {error && <AuthError message={error} />}
-
-                <AuthSubmit loading={loading}>
-                  {loading ? t("signup.creating") : t("signup.signUp")}
-                </AuthSubmit>
-              </form>
-            </div>
-          )}
-
-          <p className="mt-5 text-center text-[13px] text-[var(--ink-3)]">
-            {t("signup.haveAccount")}{" "}
-            <Link
-              href={next !== "/dashboard" ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-              // nofollow only when the link carries ?next= — those are
-              // the infinite-variant URLs we don't want crawlers queuing.
-              // Plain /login is indexable; let Google follow it freely.
-              rel={next !== "/dashboard" ? "nofollow" : undefined}
-              className="text-[var(--ink)] underline-offset-2 hover:underline"
-            >
-              {t("signup.signInLink")}
-            </Link>
-          </p>
-        </div>
-      </main>
+function Closed({ t, supportEmail }: { t: AuthCopy; supportEmail: string }) {
+  return (
+    <div className="body cz">
+      <h1><Headline text={t.signup.closedTitle} /></h1>
+      <p className="sub" role="status">{t.signup.closedSub}</p>
+      <a className="btn pri" href={`mailto:${supportEmail || "support@renttools.io"}`}><span className="tx">{t.signup.closedWrite}</span></a>
+      <p className="re">{t.signup.closedDemo[0]}<Link href="/onboard">{t.signup.closedDemo[1]}</Link></p>
     </div>
   );
 }

@@ -30,34 +30,33 @@ export interface PasswordCheck {
 // raw length.
 const MIN_LENGTH = 8;
 
+export type PasswordIssue = "empty" | "short" | "common" | "same";
+
+const REASONS: Record<PasswordIssue, string> = {
+  empty: "Password is required",
+  short: `Password must be at least ${MIN_LENGTH} characters`,
+  common:
+    "This password appears on common breach lists. Choose something less guessable.",
+  same: "Password cannot be the same as your username",
+};
+
+/** What is wrong with a password, or null when it is fine. Shared by the
+ *  API and the sign-up form so both always agree. */
+export function passwordIssue(password: unknown, username?: string): PasswordIssue | null {
+  if (typeof password !== "string") return "empty";
+  if (password.length < MIN_LENGTH) return password ? "short" : "empty";
+  const lower = password.toLowerCase();
+  if (TOP.has(lower)) return "common";
+  if (username && lower === username.trim().toLowerCase()) return "same";
+  return null;
+}
+
 export function checkPasswordStrength(
   password: string,
   username?: string,
 ): PasswordCheck {
-  if (typeof password !== "string") {
-    return { ok: false, reason: "Password is required" };
-  }
-  if (password.length < MIN_LENGTH) {
-    return {
-      ok: false,
-      reason: `Password must be at least ${MIN_LENGTH} characters`,
-    };
-  }
-  const lower = password.toLowerCase();
-  if (TOP.has(lower)) {
-    return {
-      ok: false,
-      reason:
-        "This password appears on common breach lists. Choose something less guessable.",
-    };
-  }
-  if (username && lower === username.trim().toLowerCase()) {
-    return {
-      ok: false,
-      reason: "Password cannot be the same as your username",
-    };
-  }
-  return { ok: true, reason: "" };
+  const issue = passwordIssue(password, username);
+  return { ok: !issue, reason: issue ? REASONS[issue] : "" };
 }
 
 export const PASSWORD_MIN_LENGTH = MIN_LENGTH;

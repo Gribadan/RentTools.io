@@ -14,6 +14,9 @@ import {
   guestFormExpiry,
   mintGuestFormToken,
 } from "@/lib/guest-form-security";
+import { hostAnswers, type StoredAnswer } from "@/lib/guest-form-payload";
+import { GUEST_REPLY_COPY } from "@/lib/i18n/guest-reply-copy";
+import { getLocale } from "@/lib/i18n/server";
 import { precheckinWarnings, type PrecheckinPayload } from "@/lib/precheckin";
 
 // RT-25.2 — find-or-create a GuestFormSubmission for this reservation
@@ -22,13 +25,6 @@ import { precheckinWarnings, type PrecheckinPayload } from "@/lib/precheckin";
 // Idempotent: re-POSTing returns the same submission (and same token)
 // rather than creating duplicates, so the UI can call this every time
 // the host clicks "send pre-arrival form".
-
-interface AnswerOut {
-  fieldId: string;
-  type: string;
-  label: string;
-  value: unknown;
-}
 
 // Read-only — return current submission state (or null) without
 // creating one. Used by reservation-view to know whether to show
@@ -61,10 +57,10 @@ export async function GET(
     });
     if (!submission) return NextResponse.json({ submission: null });
 
-    let answers: AnswerOut[] = [];
+    let answers: StoredAnswer[] = [];
     try {
       const parsed = JSON.parse(submission.answers);
-      if (Array.isArray(parsed)) answers = parsed as AnswerOut[];
+      if (Array.isArray(parsed)) answers = parsed as StoredAnswer[];
     } catch {
       // malformed JSON — treat as empty
     }
@@ -78,6 +74,7 @@ export async function GET(
       }
     }
     const rawToken = decryptOwnerShareToken(submission.tokenCiphertext);
+    const words = GUEST_REPLY_COPY[await getLocale()];
 
     return NextResponse.json({
       submission: {
@@ -116,7 +113,7 @@ export async function GET(
           taxCategorySuggestion: traveler.taxCategorySuggestion,
         })) ?? [],
         answers: submission.submittedAt
-          ? securePayload?.customAnswers ?? answers
+          ? hostAnswers(securePayload, answers, { arrival: words.arrival.window, departure: words.departure.window, unknown: words.unknown })
           : [],
       },
     });
@@ -171,10 +168,7 @@ export async function POST(
     // sent. Outgoing feeds are scrubbed of guest names unconditionally in
     // lib/feed.ts, so the privacy goal is met without the coupling.
     //
-    // bookedGuestCount is likewise optional: when it is unset the link is a
-    // plain custom-question form (the behaviour every existing reservation has
-    // today), and setting it is what opts the reservation into the structured
-    // traveler block. See ../../../g/[token]/submit/route.ts.
+    // bookedGuestCount does not matter here: every guest gets the same form.
 
     if (!guestDataEncryptionReady()) {
       return NextResponse.json(

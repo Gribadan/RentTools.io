@@ -1,188 +1,187 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Headline } from "@/components/site/accent";
+import { CodeInput, EMAIL_PATTERN, NewPassword, passwordProblem, ResendCode, retryAfter, useCountdown, useShake } from "@/components/site/auth-fields";
+import { House } from "@/components/site/house";
+import { HousedPage } from "@/components/site/housed-page";
+import { AUTH_COPY } from "@/lib/i18n/auth-copy";
 import { useI18n } from "@/lib/i18n/context";
-import { MarketingHeader } from "@/components/marketing-header";
-import { AuthError, AuthInput, AuthLabel, AuthSubmit } from "@/components/auth-form";
+import { passwordIssue } from "@/lib/security/password-strength";
+
+const CODE_PROBLEMS = { expired: "codeOld", attempts: "codeAttempts", wrong: "codeWrong" } as const;
+const RESEND_SECONDS = 30;
+const LOCK_OPENS_MS = 1300;
+
+type Field = "email" | "code" | "password";
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="editorial min-h-screen bg-[var(--bg)]" />}>
-      <ResetPasswordInner />
+    <Suspense fallback={<div className="editorial site housed" />}>
+      <ResetPassword />
     </Suspense>
   );
 }
 
-function ResetPasswordInner() {
-  const { t } = useI18n();
-  // request → enter email; verify → enter code + new password;
-  // done → password updated, prompt to sign in.
-  const [step, setStep] = useState<"request" | "verify" | "done">("request");
+function post(url: string, body: object): Promise<Response> {
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+function Padlock() {
+  return (
+    <g className="lk">
+      <path className="sh" d="M240 91v-8a10 10 0 0 1 20 0v8" />
+      <rect x="234" y="90" width="32" height="23" rx="5" />
+      <path className="kh" d="M250 98v7" />
+    </g>
+  );
+}
+
+function ResetPassword() {
+  const { locale } = useI18n();
+  const t = AUTH_COPY[locale];
+  const [step, setStep] = useState<"email" | "code" | "done">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<{ field?: Field; text: string } | null>(null);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [wait, startWait] = useCountdown();
+  const [limit, startLimit] = useCountdown();
+  const [shake, shakeNow] = useShake();
+  const signIn = useRef<HTMLAnchorElement>(null);
 
-  // Step 1 — request a reset code. The endpoint always returns ok
-  // (no account enumeration), so we always advance to the verify step.
-  const handleRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      setCode("");
-      setStep("verify");
-    } catch {
-      setError(t("login.connectionError"));
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    if (!opening) return;
+    const timer = setTimeout(() => setStep("done"), LOCK_OPENS_MS);
+    return () => clearTimeout(timer);
+  }, [opening]);
+
+  useEffect(() => {
+    if (step === "done") signIn.current?.focus();
+  }, [step]);
+
+  const issue = passwordIssue(password, email);
+  const fail = (text: string, field?: Field) => {
+    setError({ text, field });
+    setNotice("");
+    shakeNow();
+    if (field) document.getElementById(field)?.focus();
   };
 
-  // Step 2 — confirm the code and set the new password.
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  const sendCode = async (): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
     try {
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code, newPassword }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || t("reset.failed"));
-        return;
+      const response = await post("/api/auth/forgot-password", { email });
+      if (response.ok) {
+        setCode("");
+        startWait(RESEND_SECONDS);
+        return true;
       }
-      setStep("done");
+      if (response.status === 429) {
+        startLimit(retryAfter(response));
+        shakeNow();
+      } else fail(t.serverError);
     } catch {
-      setError(t("login.connectionError"));
+      fail(t.offline);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
+    return false;
   };
 
-  const heading =
-    step === "done"
-      ? t("reset.doneTitle")
-      : step === "verify"
-        ? t("reset.sentTitle")
-        : t("reset.title");
-  const sub =
-    step === "done"
-      ? t("reset.doneSubtitle")
-      : step === "verify"
-        ? t("reset.sentSubtitle")
-        : t("reset.subtitle");
+  const submitEmail = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || limit) return;
+    if (!EMAIL_PATTERN.test(email.trim())) return fail(email.trim() ? t.emailTypo : t.emailEmpty, "email");
+    if (await sendCode()) setStep("code");
+  };
+
+  const submitPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || opening) return;
+    if (code.length < 6) return fail(t.codeShort, "code");
+    if (issue) return fail(passwordProblem(issue, t), "password");
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await post("/api/auth/reset-password", { email, code, newPassword: password });
+      if (response.ok) {
+        setNotice("");
+        return setOpening(true);
+      }
+      if (response.status === 429) return fail(t.wait(`0:${String(retryAfter(response)).padStart(2, "0")}`));
+      const reason = ((await response.json().catch(() => ({}))) as { reason?: keyof typeof CODE_PROBLEMS }).reason;
+      if (!reason) return fail(t.serverError);
+      setCode("");
+      if (reason !== "wrong") startWait(0);
+      fail(t[CODE_PROBLEMS[reason]], "code");
+    } catch {
+      fail(t.offline);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="editorial min-h-screen flex flex-col">
-      <MarketingHeader softLocaleSwitch />
-
-      <main className="flex flex-1 items-center justify-center px-6 py-10 sm:py-14">
-        <div className="w-full max-w-[360px]">
-          <div className="mb-7 text-center">
-            <h1 className="display text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
-              {heading}
-            </h1>
-            <p className="mt-2 text-[14px] text-[var(--ink-3)]">{sub}</p>
+    <HousedPage softLocaleSwitch>
+      <House window={<><path className="cur l" d="M220 60h31v64h-31z" /><path className="cur r" d="M249 60h31v64h-31z" /><Padlock /></>} state={`walls roofed ${opening ? "opened lit" : "locked"}${step === "done" ? " smoking" : ""}`}>
+        {step === "email" && (
+          <form className={`body ${shake}`} onSubmit={submitEmail} noValidate>
+            <h1><Headline text={t.reset.title} /></h1>
+            <p className="sub gap">{t.reset.sub}</p>
+            <div className="lab"><label htmlFor="email">{t.email}</label></div>
+            <div className={`fld${error?.field === "email" ? " er" : ""}`}>
+              <input id="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => { setEmail(event.target.value); setError(null); }} />
+            </div>
+            {error && <p className="msg er" role="alert">{error.text}</p>}
+            {limit && <p className="msg er" role="alert">{t.reset.limit(limit)}</p>}
+            <button className="btn pri" type="submit"><span className="tx">{busy ? t.sendingCode : t.sendCode}</span></button>
+          </form>
+        )}
+        {step === "code" && (
+          <form className={`body ${shake}`} onSubmit={submitPassword} noValidate>
+            <h1><Headline text={t.reset.newTitle} /></h1>
+            <p className="sub gap">
+              {t.reset.newSub[0]}<b>{email}</b>{t.reset.newSub[1]}{" "}
+              <button type="button" className="lnk inline" onClick={() => { setStep("email"); setError(null); setNotice(""); setPassword(""); }}><span className="tx">{t.reset.change}</span></button>
+            </p>
+            <div className="lab"><label htmlFor="code">{t.codeLabel}</label><span>{t.reset.life}</span></div>
+            <CodeInput
+              value={code}
+              invalid={error?.field === "code"}
+              done={opening}
+              onChange={(value) => {
+                setCode(value);
+                setError(null);
+                setNotice("");
+                if (value.length === 6 && issue) document.getElementById("password")?.focus();
+              }}
+            />
+            <NewPassword t={t} label={t.reset.newPassword} value={password} issue={issue} invalid={error?.field === "password"} onChange={(event) => { setPassword(event.target.value); setError(null); }} />
+            {error && <p className="msg er" role="alert">{error.text}</p>}
+            {limit && <p className="msg er" role="alert">{t.reset.limit(limit)}</p>}
+            {notice && <p className="msg" role="status">{notice}</p>}
+            <button className="btn pri" type="submit" aria-busy={opening}><span className="tx">{opening ? t.reset.busy : t.reset.submit}</span></button>
+            <p className="re">{t.codeSpam}</p>
+            <ResendCode t={t} wait={wait || limit} hidden={opening} onResend={async () => { if (await sendCode()) setNotice(t.codeResent); }} />
+          </form>
+        )}
+        {step === "done" && (
+          <div className="body cz">
+            <h1><Headline text={t.reset.doneTitle} /></h1>
+            <p className="sub" role="status">{t.reset.doneSub}</p>
+            <Link ref={signIn} className="btn pri" href="/login"><span className="tx">{t.reset.link}</span></Link>
           </div>
-
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-7">
-            {step === "request" && (
-              <form onSubmit={handleRequest} className="space-y-4">
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="email">{t("login.email")}</AuthLabel>
-                  <AuthInput
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("login.emailPlaceholder")}
-                    autoFocus
-                    required
-                  />
-                </div>
-                {error && <AuthError message={error} />}
-                <AuthSubmit loading={loading}>
-                  {loading ? t("reset.sending") : t("reset.send")}
-                </AuthSubmit>
-              </form>
-            )}
-
-            {step === "verify" && (
-              <form onSubmit={handleReset} className="space-y-4">
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="code">{t("reset.code")}</AuthLabel>
-                  <AuthInput
-                    id="code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                    placeholder={t("reset.codePlaceholder")}
-                    className="text-center text-[18px] tracking-[0.4em]"
-                    autoFocus
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <AuthLabel htmlFor="newPassword">{t("reset.newPassword")}</AuthLabel>
-                  <AuthInput
-                    id="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={t("reset.newPasswordPlaceholder")}
-                    required
-                    minLength={8}
-                  />
-                </div>
-                {error && <AuthError message={error} />}
-                <AuthSubmit loading={loading} disabled={code.length !== 6}>
-                  {loading ? t("reset.submitting") : t("reset.submit")}
-                </AuthSubmit>
-              </form>
-            )}
-
-            {step === "done" && (
-              <div className="text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
-                  <svg className="h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                </div>
-                <Link
-                  href="/login"
-                  className="inline-flex h-11 w-full items-center justify-center rounded-md bg-[var(--m-accent)] text-[14px] font-medium text-white transition-colors hover:bg-[var(--m-accent-2)]"
-                >
-                  {t("login.signIn")}
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <p className="mt-5 text-center text-[13px] text-[var(--ink-3)]">
-            <Link
-              href="/login"
-              className="text-[var(--ink)] underline-offset-2 hover:underline"
-            >
-              {t("reset.backToLogin")}
-            </Link>
-          </p>
-        </div>
-      </main>
-    </div>
+        )}
+      </House>
+      <div className={`join${step === "done" ? " off" : ""}`}>
+        <span><span className="tx">{t.reset.ask}</span><Link href="/login"><span className="tx">{t.reset.link}</span></Link></span>
+      </div>
+    </HousedPage>
   );
 }

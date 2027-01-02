@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
@@ -86,7 +86,9 @@ const OPTIONS: LocaleOption[] = [
 ];
 
 interface LocaleSwitcherProps {
-  variant?: "dropdown" | "inline";
+  variant?: "dropdown" | "inline" | "site";
+  /** Accessible name of the site variant, in the page language. */
+  label?: string;
   className?: string;
   reloadOnChange?: boolean;
 }
@@ -94,6 +96,7 @@ interface LocaleSwitcherProps {
 export function LocaleSwitcher({
   variant = "dropdown",
   className = "",
+  label = "Language",
   reloadOnChange = true,
 }: LocaleSwitcherProps) {
   const { locale, setLocale } = useI18n();
@@ -172,6 +175,58 @@ export function LocaleSwitcher({
   }
 
   const current = OPTIONS.find((o) => o.code === locale) ?? OPTIONS[0];
+
+  if (variant === "site") {
+    const close = () => {
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (!open) return;
+      if (event.key === "Escape") return close();
+      const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const options = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=option]")];
+      const at = options.indexOf(document.activeElement as HTMLButtonElement);
+      options[(at + step + options.length) % options.length]?.focus();
+    };
+    return (
+      <div className={`lw ${className}`} ref={ref} onKeyDown={onKeyDown}>
+        <button
+          type="button"
+          className="lang"
+          onClick={() => setOpen(!open)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={`${label}: ${current.label}`}
+        >
+          <FlagFor code={current.code} className="fl h-3 w-[18px]" />
+          <span className="tx">{current.short}</span>
+        </button>
+        {open && (
+          <ul className="lm" role="listbox" aria-label={label}>
+            {OPTIONS.map((option) => (
+              <li key={option.code} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  lang={option.code}
+                  aria-selected={locale === option.code}
+                  autoFocus={locale === option.code}
+                  onClick={() => choose(option.code)}
+                >
+                  <FlagFor code={option.code} className="fl h-3.5 w-[21px]" />
+                  {option.label}
+                  {locale === option.code && <svg className="lm-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`relative ${className}`} ref={ref}>

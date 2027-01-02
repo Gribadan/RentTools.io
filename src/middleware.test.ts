@@ -15,3 +15,11 @@ describe("public social image", () => {
     expect(response.headers.get("location")).toContain("/login");
   });
 });
+
+describe("language addresses", () => {
+  it.each(["/changelog", "/privacy", "/terms"])("serves %s in the language of the address", async (path) => {
+    const response = await middleware(new NextRequest(`https://renttools.io/de${path}`));
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe(`https://renttools.io${path}`);
+  });
+});

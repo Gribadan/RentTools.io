@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, SITE_URL } from "@/lib/i18n/alternates";
 import type { Locale } from "@/lib/i18n/translations";
+import { TOPICS, parseTags, topicsOf } from "@/lib/blog/topics";
 
 // Force per-request rendering. ISR (revalidate=N) wasn't enough — the
 // build still pre-renders sitemap() once on the GH Actions runner where
@@ -44,7 +45,7 @@ function altLanguages(defaultPath: string): Record<string, string> {
 
 /**
  * Sitemap. Per-locale entries for every public marketing page + every
- * published blog post + every qualifying tag page. Each entry carries
+ * published blog post + every qualifying topic page. Each entry carries
  * `alternates.languages` pointing at every language version of the
  * same logical page — Next.js renders these as
  * `<xhtml:link rel="alternate" hreflang="…">` so Google can pair the
@@ -92,9 +93,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Static marketing surfaces. Each `localized: true` path generates one
   // entry per supported locale with hreflang siblings; `localized: false`
-  // paths emit a single EN-only entry (used for legal copy that hasn't
-  // been professionally translated — see middleware's LOCALIZABLE_PATHS
-  // for the matching list).
+  // paths emit a single EN-only entry. Keep the flags in step with
+  // middleware's LOCALIZABLE_PATHS: every page below has all five
+  // languages today, the legal ones included.
   const staticPaths: Array<{
     path: string;
     changeFrequency: "weekly" | "monthly" | "yearly" | "daily";
@@ -107,8 +108,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/signup", changeFrequency: "monthly", priority: 0.8, localized: true },
     { path: "/login", changeFrequency: "monthly", priority: 0.6, localized: true },
     { path: "/about", changeFrequency: "yearly", priority: 0.6, localized: true },
-    { path: "/terms", changeFrequency: "yearly", priority: 0.3, localized: false },
-    { path: "/privacy", changeFrequency: "yearly", priority: 0.3, localized: false },
+    { path: "/changelog", changeFrequency: "weekly", priority: 0.5, localized: true },
+    { path: "/terms", changeFrequency: "yearly", priority: 0.3, localized: true },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.3, localized: true },
   ];
 
   const staticEntries: MetadataRoute.Sitemap = [];
@@ -134,14 +136,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Below this many posts a tag page is "thin content" — Google ranks it
-  // as low-value duplicate-of-the-blog-index and that drag spreads to
-  // the sitemap. 3 is the line every major SEO post-mortem (Moz,
-  // Ahrefs) settles on for blog taxonomies.
-  const TAG_INDEX_MIN_POSTS = 3;
+  // A topic page with fewer articles only repeats the blog index, and the
+  // page itself asks not to be indexed below the same number.
+  const TOPIC_INDEX_MIN_POSTS = 3;
 
   let postEntries: MetadataRoute.Sitemap = [];
-  let tagEntries: MetadataRoute.Sitemap = [];
+  let topicEntries: MetadataRoute.Sitemap = [];
   try {
     // Blog posts are stored per-locale in the DB (BlogPost.locale). The
     // grouping below builds, for every distinct slug, the set of locales
@@ -198,44 +198,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
-    // Count EN-locale posts per tag for the indexability threshold.
-    // (Tag pages are emitted only for the default locale today —
-    // each language gets its own tag page surface when it has its own
-    // post library.)
-    const tagPostCount = new Map<string, number>();
-    const tagLastMod = new Map<string, Date>();
-    for (const p of posts) {
-      if (p.locale !== DEFAULT_LOCALE) continue;
-      let tagSlugs: string[] = [];
-      try {
-        const arr = JSON.parse(p.tagsJson) as unknown;
-        if (Array.isArray(arr)) tagSlugs = arr.filter((t): t is string => typeof t === "string");
-      } catch {
-        /* malformed row — skip its tags rather than crash */
-      }
-      const lastMod = p.updatedAt ?? p.publishedAt ?? now;
-      for (const slug of tagSlugs) {
-        tagPostCount.set(slug, (tagPostCount.get(slug) ?? 0) + 1);
-        const prev = tagLastMod.get(slug);
-        if (!prev || lastMod > prev) tagLastMod.set(slug, lastMod);
-      }
-    }
-
-    const tags = await prisma.blogTag.findMany({
-      where: { locale: DEFAULT_LOCALE },
-      select: { slug: true, createdAt: true },
-    });
-    tagEntries = tags
-      .filter((t) => (tagPostCount.get(t.slug) ?? 0) >= TAG_INDEX_MIN_POSTS)
-      .map((t) => ({
-        url: `${SITE_URL}/blog/tag/${encodeURIComponent(t.slug)}`,
-        lastModified: tagLastMod.get(t.slug) ?? t.createdAt,
+    topicEntries = TOPICS.flatMap(({ slug }) => {
+      const path = `/blog/tag/${slug}`;
+      const filled = SUPPORTED_LOCALES.flatMap((locale) => {
+        const dates = posts
+          .filter((p) => p.locale === locale && topicsOf(parseTags(p.tagsJson)).includes(slug))
+          .map((p) => (p.updatedAt ?? p.publishedAt ?? now).getTime());
+        return dates.length >= TOPIC_INDEX_MIN_POSTS ? [{ locale, lastModified: new Date(Math.max(...dates)) }] : [];
+      });
+      const languages = Object.fromEntries(filled.map(({ locale }) => [locale, localizedUrl(path, locale)]));
+      if (languages[DEFAULT_LOCALE]) languages["x-default"] = languages[DEFAULT_LOCALE];
+      return filled.map(({ locale, lastModified }) => ({
+        url: localizedUrl(path, locale),
+        lastModified,
         changeFrequency: "weekly" as const,
         priority: 0.5,
+        alternates: { languages },
       }));
+    });
   } catch (err) {
     console.warn("sitemap: failed to load blog rows", err);
   }
 
-  return [...staticEntries, ...postEntries, ...tagEntries];
+  return [...staticEntries, ...postEntries, ...topicEntries];
 }

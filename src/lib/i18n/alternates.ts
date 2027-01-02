@@ -125,8 +125,7 @@ const NON_LOCALIZED_PATHS = new Set([
   // back to / unprefixed. Prefixing them here would just waste a redirect.
   "/dashboard",
   "/admin",
-  "/privacy",
-  "/terms",
+  "/invite",
 ]);
 export function localePath(defaultPath: string, locale: Locale): string {
   if (locale === DEFAULT_LOCALE) return defaultPath;

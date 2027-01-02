@@ -14,12 +14,14 @@ vi.mock("@/lib/site-settings", () => ({ getSetting: async (_: string, fallback: 
 
 import { POST } from "./route";
 
+const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 const upload = (reservationId: string) => {
   const body = new FormData();
   body.set("reservationId", reservationId);
   body.append("files", new File(["x"], "scan.png", { type: "image/png" }));
   return POST(new NextRequest("http://localhost/api/extract", { method: "POST", body }));
 };
+const reply = (text: string) => generateContent.mockResolvedValue({ response: { text: () => text } });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,5 +50,21 @@ describe("document reading", () => {
     expect((await upload("5")).status).toBe(200);
     expect(canManageProperty).toHaveBeenCalledWith(1, 10, "user");
     expect(prisma.guest.create.mock.calls[0][0].data.reservationId).toBe(5);
+  });
+
+  it("keeps an unreadable reply out of the log", async () => {
+    reply("Passport FICTION1 of Example Guest");
+    expect((await upload("5")).status).toBe(200);
+    expect(errors).toHaveBeenCalled();
+    expect(JSON.stringify(errors.mock.calls)).not.toMatch(/FICTION1|Example Guest/);
+  });
+
+  it("keeps the values a database error quotes out of the log", async () => {
+    reply('[{"type":"passport","passportNumber":"FICTION1"}]');
+    const failure = Object.assign(new Error("Invalid value FICTION1"), { name: "PrismaClientValidationError" });
+    prisma.guest.create.mockRejectedValue(failure);
+    expect((await upload("5")).status).toBe(500);
+    expect(JSON.stringify(errors.mock.calls)).toContain("PrismaClientValidationError");
+    expect(JSON.stringify(errors.mock.calls)).not.toContain("FICTION1");
   });
 });

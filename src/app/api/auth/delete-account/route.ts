@@ -1,12 +1,13 @@
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, verifyPassword, clearSession } from "@/lib/auth";
+import { ONBOARD_COOKIE } from "@/lib/onboarding";
 
 // Permanently delete the calling user's account and everything tied to
-// them. Property cascades cover Reservation/Guest/CalendarLink/etc., but
-// ExtractionLog and AuditLog have no FK by design (audit history
-// generally outlives user deletion) — we wipe them here because the
-// user is asking us to forget them. Sessions are cleared on the way out
+// them. Property cascades cover Reservation/Guest/CalendarLink/etc.; the
+// tables without a cascading FK are wiped here because the user is asking
+// us to forget them. Sessions are cleared on the way out
 // so the next request kicks them to /login.
 export async function POST(request: NextRequest) {
   try {
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { id: true, password: true, role: true, hasPassword: true },
+      select: { id: true, username: true, email: true, password: true, role: true, hasPassword: true, properties: { select: { id: true } } },
     });
     if (!user) {
       return NextResponse.json({ error: "Account not found" }, { status: 404 });
@@ -69,12 +70,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Wipe non-cascading rows first, then the user. Cascades on
-    // Property/CleanerAssignment/PropertyManager/PropertyManagerInvite
-    // handle nested data automatically.
-    await prisma.extractionLog.deleteMany({ where: { userId: user.id } });
-    await prisma.auditLog.deleteMany({ where: { userId: user.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    // Codes and anonymous feedback know the person only by address.
+    const addresses = [...new Set([user.username, user.email ?? ""].filter((value) => value.includes("@")))];
+    const jar = await cookies();
+    const draftToken = jar.get(ONBOARD_COOKIE)?.value;
+
+    // One transaction: a failure halfway must not leave an account that has
+    // lost its history, or a deleted account whose traces stayed behind.
+    await prisma.$transaction([
+      prisma.extractionLog.deleteMany({ where: { userId: user.id } }),
+      prisma.auditLog.deleteMany({ where: { userId: user.id } }),
+      prisma.syncLog.deleteMany({ where: { propertyId: { in: user.properties.map((property) => property.id) } } }),
+      prisma.feedback.deleteMany({ where: { OR: [{ userId: user.id }, { contactEmail: { in: addresses } }] } }),
+      prisma.emailCode.deleteMany({ where: { OR: [{ userId: user.id }, { email: { in: addresses } }] } }),
+      prisma.onboardingDraft.deleteMany({
+        where: { OR: [{ claimedByUserId: user.id }, ...(draftToken ? [{ sessionToken: draftToken }] : [])] },
+      }),
+      prisma.user.delete({ where: { id: user.id } }),
+    ]);
+    jar.delete(ONBOARD_COOKIE);
 
     await clearSession();
     return NextResponse.json({ success: true });
