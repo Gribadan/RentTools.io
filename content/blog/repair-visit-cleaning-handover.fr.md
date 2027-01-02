@@ -1,8 +1,8 @@
 ---
 slug: repair-visit-cleaning-handover
 locale: fr
-title: "Réparation après le ménage : organiser la reprise"
-excerpt: "Un passage d’artisan après le ménage peut laisser de nouvelles tâches. Précisez la zone touchée, l’accès et le contrôle final avant l’arrivée du prochain voyageur."
+title: "Le plombier est passé après le ménage. Faut-il tout refaire ?"
+excerpt: "Le robinet est neuf, mais le couloir porte des traces de pas. Comment vérifier ce qui reste à faire et demander un devis pour un deuxième passage."
 status: published
 tags:
   - cleaning:Cleaning
@@ -11,51 +11,25 @@ tags:
 ogImageUrl: /blog-covers/repair-visit-cleaning-handover.webp
 ogImageWidth: 1600
 ogImageHeight: 900
+
 tldr: |
-  - Identifiez les changements du passage de l’artisan avant de prévoir une reprise.
-  - Confirmez séparément la fin technique des travaux et celle du ménage.
-  - Donnez une mission précise, puis vérifiez après le dernier passage.
+  Demandez au plombier ce qu’il a déplacé et s’il doit revenir. Avant de commander un deuxième ménage complet, faites le trajet de la porte d’entrée au lavabo.
 ---
 
-Le ménage entre deux séjours est terminé. Puis le plombier revient changer un robinet, déplace les objets sous la vasque et laisse des emballages. Le planning affiche toujours « terminé », mais ce statut décrit le logement avant son intervention.
+Sur la photo du plombier, le robinet brille. Ce qu’on ne voit pas, c’est le carton vide dans l’entrée, les traces de chaussures dans le couloir et les serviettes sorties du meuble pour accéder aux tuyaux.
 
-Dans un logement vide entre deux séjours, il faut déterminer ce qui reste à faire après le dernier intervenant. Refaire tout le ménage peut être inutile ; ne rien vérifier peut laisser de côté la zone modifiée. Commencez par une courte transmission à la personne qui prépare le logement.
+## Où le plombier a-t-il posé ses outils ?
 
-## Confirmer que la zone peut être transmise
+Commencez par là, puis suivez son trajet jusqu’à la salle de bains. Ouvrez le meuble sous le lavabo pour voir ce qu’il faut y remettre. Si vous êtes loin, demandez à quelqu’un sur place de faire ce tour avant de partir.
 
-Demandez au responsable de la réparation si son passage est terminé, s’il doit revenir et ce qui reste en suspens. Obtenez auprès du spécialiste les restrictions ou consignes utiles pour la prochaine utilisation. La personne chargée du ménage n’a pas à valider une réparation ni à déclarer acceptable un problème technique non résolu.
+Le lavabo est-il de nouveau utilisable ? Le plombier doit-il revenir avec une pièce et vider le meuble une seconde fois ? Dans ce cas, prévoyez de vérifier la salle de bains après son dernier passage. Demandez-lui d’emporter les restes de matériaux.
 
-Les [attentes Airbnb envers les hôtes](https://www.airbnb.com/help/article/3057) comprennent la résolution des risques pour la santé et la sécurité. Une photo bien rangée ne prouve pas qu’un problème technique est réglé. Si cette confirmation manque, gardez une tâche distincte avec un responsable.
+## Demander un coup de main pour deux pièces
 
-Vérifiez quand l’accès est réellement possible et si un autre passage modifiera encore la même zone. Convenez de l’ordre des tâches avec les deux personnes. Nettoyer avant le retour de l’artisan peut laisser le même travail pour plus tard. Si les travaux touchent la disponibilité, gérez séparément la [fermeture pour maintenance et la réouverture](/fr/blog/maintenance-calendar-hold-reopening).
+Si la cuisine et les chambres sont restées propres, précisez-le. La personne chargée du ménage pourra estimer le temps nécessaire et le prix du déplacement. Voici un exemple pour une arrivée à 16 h.
 
-## Décrire les changements plutôt que demander de ranger
+> Le plombier a terminé et on peut utiliser le lavabo. Pourriez-vous laver le sol du couloir et de la salle de bains, emporter le carton vide et ranger les serviettes propres ? Auriez-vous fini pour 15 h ? Combien coûterait ce deuxième passage ?
 
-Demandez à la personne présente ce qui a été déplacé, utilisé ou laissé sur place. Une petite réparation ne crée pas forcément peu de ménage. Le trajet emprunté pour le matériel peut compter autant que le coin réparé.
+« Je peux être là à 15 h » vous donne une heure d’arrivée. Demandez aussi à quelle heure le ménage sera terminé. Consultez le planning de RentTools pour voir si cette personne a déjà un autre ménage prévu le même jour, puis convenez directement avec elle de l’horaire et du tarif.
 
-La mission doit préciser quatre points :
-
-- Les pièces et le chemin d’accès concernés par le passage.
-- Le nettoyage courant, l’évacuation des déchets et la remise en place réellement nécessaires.
-- Les consignes du spécialiste influant sur le début du travail et la personne qui répond aux questions.
-- La personne chargée du contrôle final et l’échéance de ce contrôle avant l’arrivée.
-
-Ne traitez pas des résidus inconnus ou du matériel d’artisan comme des déchets habituels de séjour. Clarifiez d’abord ces tâches avec le spécialiste responsable, sans prescrire de méthode pour une substance inconnue.
-
-Exemple hypothétique : chambre et cuisine n’ont pas changé, mais la zone de la vasque doit être nettoyée, les emballages retirés et les objets déplacés remis en place. La reprise couvre ces tâches et le trajet du matériel ; cela ne démontre pas qu’un second ménage complet est nécessaire partout.
-
-Les [règles de base Airbnb pour les hôtes](https://www.airbnb.com/help/article/2895) demandent un logement propre avant l’arrivée et un niveau élevé de propreté. Déduisez le travail restant de l’état après réparation, pas d’une ancienne validation.
-
-## Clôturer après le dernier passage
-
-Les fiches de ménage RentTools comportent une date, un statut et des notes. Actualisez la consigne concernée pour distinguer le premier ménage de la reprise. Il existe une fiche par logement et par date : un second passage ce jour-là ne crée donc pas automatiquement un ordre de travail distinct ni un historique des visites.
-
-Exemple de note de coordination :
-
-« Premier ménage terminé. Intervention de réparation ensuite. Reprise de la zone de la vasque et du trajet du matériel convenue ; fin encore attendue. L’hôte confirme séparément le résultat de la réparation et vérifie le logement après la reprise. »
-
-Adaptez la note à l’accord réel et le statut au ménage restant. Confirmez directement la mission : une note enregistrée ne prouve ni lecture ni acceptation. RentTools n’envoie pas d’artisan et ne valide pas la fin technique des travaux.
-
-Contrôlez après le dernier passage pertinent la zone touchée, les objets remis en place et le trajet. Si des photos aident, utilisez la [vérification des photos de ménage](/fr/blog/cleaning-photos-visit-review). Fin du ménage et fin de la réparation répondent à deux questions différentes ; aucune ne suffit seule à établir toute la préparation de l’arrivée.
-
-Si le contrôle ne peut avoir lieu avant l’arrivée convenue, informez le voyageur des éléments connus et organisez la suite. Le [plan pour un ménage non terminé](/fr/blog/guest-arrives-before-cleaning) aide à mener cet échange. Ne clôturez pas seulement parce que le temps manque. [Ouvrez RentTools](/fr/onboard) pour garder une note à jour et attribuer le prochain contrôle à une personne qui l’a accepté.
+Une fois tout le monde parti, refaites le trajet. [Airbnb](https://www.airbnb.com/help/article/2895) demande un haut niveau de propreté à l’arrivée. Si le lavabo est toujours inutilisable, prévenez les voyageurs avant leur arrivée, même si la salle de bains est impeccable.
