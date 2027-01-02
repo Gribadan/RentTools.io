@@ -38,7 +38,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     title: t.metaTitle,
     description: t.metaDescription,
     alternates,
-    openGraph: { type: "website", title, description: t.metaDescription, url: alternates.canonical, siteName: "RentTools", locale: toOgLocale(locale) },
+    openGraph: { type: "website", title, description: t.metaDescription, url: alternates.canonical, siteName: "RentTools", locale: toOgLocale(locale), images: ["/opengraph-image"] },
     twitter: { card: "summary_large_image", title, description: t.metaDescription },
   }, "/blog", locale);
   const narrowed = Boolean(listing.query || listing.topic);

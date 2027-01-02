@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: about,
     alternates,
     robots: articles < INDEXED_FROM ? { index: false, follow: true } : undefined,
-    openGraph: { type: "website", title, description: about, url: alternates.canonical, siteName: "RentTools", locale: toOgLocale(locale) },
+    openGraph: { type: "website", title, description: about, url: alternates.canonical, siteName: "RentTools", locale: toOgLocale(locale), images: ["/opengraph-image"] },
     twitter: { card: "summary_large_image", title, description: about },
   }, `/blog/tag/${topic}`, locale);
 }

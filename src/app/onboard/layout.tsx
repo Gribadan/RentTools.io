@@ -47,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: alts,
     openGraph: {
       type: "website",
+      images: ["/opengraph-image"],
       title: `${copy.title} · RentTools`,
       description: copy.description,
       url: alts.canonical,
