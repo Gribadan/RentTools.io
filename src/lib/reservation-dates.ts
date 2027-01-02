@@ -26,6 +26,16 @@ export function toReservationDateInput(value: string): string {
   return parsed ? parsed.toISOString().slice(0, 10) : "";
 }
 
+/** Only the exact overlapping date pairs saved by the host are intentional.
+ * Inputs are calendar days (YYYY-MM-DD), with exclusive checkout. */
+export function manualDateOverrideKey(
+  start: string, end: string, sourceStart: string, sourceEnd: string,
+): string | null {
+  if (start >= end || sourceStart >= sourceEnd || start >= sourceEnd || end <= sourceStart) return null;
+  if (start === sourceStart && end === sourceEnd) return null;
+  return [start, end, sourceStart, sourceEnd].join("/");
+}
+
 /** Compare occupied calendar nights without rewriting legacy timed rows. */
 export function reservationOverlapFilter(checkIn: Date, checkOut: Date) {
   const firstConflictingCheckout = parseReservationDate(checkIn.toISOString())!;

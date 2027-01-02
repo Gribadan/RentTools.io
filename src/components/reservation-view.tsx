@@ -6,6 +6,8 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GuestCards } from "@/components/guest-cards";
+import { COPY, formatCount } from "./reservation-view-copy";
+import { toBcp47 } from "@/lib/i18n/locale-tags";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
 import type { Guest, Reservation } from "@/lib/types";
@@ -17,8 +19,6 @@ import {
 } from "@/lib/reservation-dates";
 
 // Pre-arrival discovery hint — localized in all 5 supported locales.
-// The rest of this component is still English-only; see GitHub issue
-// for the full reservation-view localization pass.
 interface HintCopy {
   title: string;
   before: string;
@@ -88,7 +88,7 @@ interface MessageTemplate {
  *  hand — "Airbnb", "Booking" (without the .com), "Vrbo", etc. Distinct
  *  from `platformDisplayName` elsewhere in the app, which renders
  *  "Booking.com" with the TLD for SEO-facing surfaces. */
-function platformShortLabel(slug: string): string {
+function platformShortLabel(slug: string, locale: Locale): string {
   const map: Record<string, string> = {
     airbnb: "Airbnb",
     booking: "Booking",
@@ -98,8 +98,8 @@ function platformShortLabel(slug: string): string {
     lodgify: "Lodgify",
     hospitable: "Hospitable",
     smoobu: "Smoobu",
-    direct: "Direct",
-    custom: "Direct",
+    direct: COPY[locale].direct,
+    custom: COPY[locale].direct,
   };
   if (map[slug]) return map[slug];
   if (!slug) return "Booking";
@@ -110,12 +110,17 @@ function platformShortLabel(slug: string): string {
  *    same year + month         → "12-19 May 2026"
  *    same year, diff months    → "22 May-12 June 2026"
  *    different years           → "29 Dec 2026-3 Jan 2027"
- *  Months are full English names (matches the examples the user gave).
+ *  Keep the original compact English format. Other locales use their native date ranges.
  */
-function formatStayRange(checkInIso: string, checkOutIso: string): string {
+function formatStayRange(checkInIso: string, checkOutIso: string, locale: Locale): string {
   const ci = parseReservationDate(checkInIso);
   const co = parseReservationDate(checkOutIso);
-  if (!ci || !co) return `${checkInIso}-${checkOutIso}`;
+  if (!ci || !co || ci > co) return `${checkInIso}-${checkOutIso}`;
+  if (locale !== "en") {
+    return new Intl.DateTimeFormat(toBcp47(locale), {
+      day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+    }).formatRange(ci, co);
+  }
   const ciDay = ci.getUTCDate();
   const coDay = co.getUTCDate();
   const ciMon = ci.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
@@ -186,12 +191,13 @@ function resolveLeadGuestFirstName(
 function formatGroupName(
   reservation: Reservation,
   guests: Guest[],
-  propertyName: string | undefined,
+  propertyName: string,
+  locale: Locale,
 ): string {
-  const platform = platformShortLabel(reservation.platform);
-  const dates = formatStayRange(reservation.checkIn, reservation.checkOut);
-  const guestName = resolveLeadGuestFirstName(reservation, guests) || "Guest";
-  const prop = (propertyName ?? "Property").trim();
+  const platform = platformShortLabel(reservation.platform, locale);
+  const dates = formatStayRange(reservation.checkIn, reservation.checkOut, locale);
+  const guestName = resolveLeadGuestFirstName(reservation, guests) || COPY[locale].guest;
+  const prop = propertyName.trim();
   return `${platform} ${dates} - ${guestName} - ${prop}`;
 }
 
@@ -254,10 +260,12 @@ export function ReservationView({
   // are baked in at build time so it could not be restored from the droplet.
   const legacyPassportOcrEnabled = process.env.NEXT_PUBLIC_LEGACY_PASSPORT_OCR_ENABLED !== "false";
   const hint = HINT_COPY[locale];
+  const c = COPY[locale];
+  const language = toBcp47(locale);
   const isDirectExtension = reservation.linkedEventRole === "extension";
   const sourcePlatformLabel = reservation.linkedEventPlatform
-    ? platformShortLabel(reservation.linkedEventPlatform)
-    : "synced";
+    ? platformShortLabel(reservation.linkedEventPlatform, locale)
+    : c.synced;
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -530,12 +538,14 @@ export function ReservationView({
     }
   };
 
+  const relativeDays = (days: number) => new Intl.RelativeTimeFormat(language).format(-days, "day");
+
   const guestFormStatusLabel = (): string | null => {
     if (!guestFormSubmission) return null;
-    if (guestFormSubmission.status === "REVOKED") return "Link revoked";
-    if (guestFormSubmission.status === "OWNER_APPROVED") return "Guest data checked and approved";
-    if (guestFormSubmission.status === "OWNER_REVIEW_REQUIRED") return "Complete — owner review required";
-    if (guestFormSubmission.status === "IN_PROGRESS") return "Guest started — data incomplete";
+    if (guestFormSubmission.status === "REVOKED") return c.revoked;
+    if (guestFormSubmission.status === "OWNER_APPROVED") return c.approved;
+    if (guestFormSubmission.status === "OWNER_REVIEW_REQUIRED") return c.needsReview;
+    if (guestFormSubmission.status === "IN_PROGRESS") return c.incomplete;
     if (guestFormSubmission.submittedAt) {
       const days = Math.max(
         0,
@@ -545,8 +555,8 @@ export function ReservationView({
         )
       );
       return days === 0
-        ? "Submitted today"
-        : `Submitted ${days} day${days === 1 ? "" : "s"} ago`;
+        ? c.submittedToday
+        : c.submitted(relativeDays(days));
     }
     // Avoid the word "Sent" — RentTools doesn't send the link, the host
     // does. We only know when the share token was minted (i.e. when the
@@ -559,8 +569,8 @@ export function ReservationView({
       )
     );
     return days === 0
-      ? "Link generated today, awaiting reply"
-      : `Link generated ${days} day${days === 1 ? "" : "s"} ago, awaiting reply`;
+      ? c.createdToday
+      : c.created(relativeDays(days));
   };
 
   const updateGuestFormStatus = async (action: "approve" | "revoke") => {
@@ -578,12 +588,27 @@ export function ReservationView({
     }
   };
 
+  const documentLabels: Record<string, string> = {
+    PASSPORT: c.passport,
+    IDENTITY_CARD: c.idCard,
+    OTHER: c.other,
+  };
+  const documentLabel = (type: string) => documentLabels[type] ?? type;
+  const taxLabels: Record<string, string> = {
+    EXEMPT_UNDER_12: c.exempt,
+    REDUCED_12_TO_17: c.reduced,
+    STANDARD_ADULT: c.standard,
+  };
+
+  const taxLabel = (category?: string) =>
+    category ? taxLabels[category] ?? category : c.reviewRequired;
+
   const renderGuestFormAnswerValue = (a: { type: string; value: unknown }) => {
     if (a.value === null || a.value === undefined || a.value === "") {
-      return <span className="text-muted-foreground italic">No answer</span>;
+      return <span className="text-muted-foreground italic">{c.noAnswer}</span>;
     }
     if (Array.isArray(a.value)) return a.value.join(", ");
-    if (a.type === "yes-no") return a.value === "yes" ? "Yes" : "No";
+    if (a.type === "yes-no") return a.value === "yes" ? c.yes : c.no;
     return String(a.value);
   };
 
@@ -627,7 +652,7 @@ export function ReservationView({
   };
 
   const addLog = (message: string, type: LogEntry["type"] = "info") => {
-    const time = new Date().toLocaleTimeString("en-GB", {
+    const time = new Date().toLocaleTimeString(language, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -664,20 +689,22 @@ export function ReservationView({
     setLogs([]);
     setExtractionResult(null);
 
-    addLog(`Starting extraction for ${files.length} file(s)...`, "info");
+    addLog(c.extractStart(formatCount(locale, files.length, c.files)), "info");
     const fileResults: { name: string; status: "success" | "failed"; reason?: string }[] = [];
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      const safeFileLabel = `document-${i + 1}`;
-      addLog(`[${i + 1}/${files.length}] Processing secure document (${(file.size / 1024).toFixed(1)} KB)`, "processing");
+      const progress = `[${i + 1}/${files.length}] `;
+      const size = (file.size / 1024).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const safeFileLabel = `${c.document} ${i + 1}`;
+      addLog(progress + c.processing(size), "processing");
 
       try {
         const formData = new FormData();
         formData.append("files", file);
         formData.append("reservationId", reservation.id.toString());
 
-        addLog(`[${i + 1}/${files.length}] Sending to Gemini Vision API...`, "processing");
+        addLog(progress + c.sending, "processing");
 
         const response = await fetch("/api/extract", {
           method: "POST",
@@ -685,9 +712,11 @@ export function ReservationView({
         });
 
         if (!response.ok) {
-          const errData = await response.json().catch(() => ({}));
-          const reason = errData.error || `HTTP ${response.status}`;
-          addLog(`[${i + 1}/${files.length}] Failed: ${reason}`, "error");
+          const reason = response.status === 401 ? c.signIn
+            : response.status === 429 ? c.limitReached
+            : response.status === 503 ? c.extractDisabled
+            : `${c.extractFailed} (HTTP ${response.status})`;
+          addLog(progress + c.failed(reason), "error");
           fileResults.push({ name: safeFileLabel, status: "failed", reason });
           continue;
         }
@@ -696,19 +725,19 @@ export function ReservationView({
         const count = json.data?.length || 0;
 
         if (count > 0) {
-          addLog(`[${i + 1}/${files.length}] Extracted ${count} traveler record(s)`, "success");
+          addLog(progress + c.records(count), "success");
           fileResults.push({ name: safeFileLabel, status: "success" });
         } else {
-          addLog(`[${i + 1}/${files.length}] No passport data found`, "error");
-          fileResults.push({ name: safeFileLabel, status: "failed", reason: "No passport data found" });
+          addLog(progress + c.noData, "error");
+          fileResults.push({ name: safeFileLabel, status: "failed", reason: c.noData });
         }
       } catch {
-        addLog(`[${i + 1}/${files.length}] Network error processing secure document`, "error");
-        fileResults.push({ name: safeFileLabel, status: "failed", reason: "Network error" });
+        addLog(progress + c.processingError, "error");
+        fileResults.push({ name: safeFileLabel, status: "failed", reason: c.network });
       }
     }
 
-    addLog("Extraction complete.", "info");
+    addLog(c.complete, "info");
     const successful = fileResults.filter((r) => r.status === "success").length;
     setExtractionResult({ total: fileResults.length, successful, files: fileResults });
     setFiles([]);
@@ -721,7 +750,7 @@ export function ReservationView({
   // `groupNameOverride` holds the in-progress edit — null until the
   // host starts typing, so the field tracks the live auto-name (which
   // updates as guests finish loading) until they take control of it.
-  const autoGroupName = formatGroupName(reservation, guests, propertyName);
+  const autoGroupName = formatGroupName(reservation, guests, propertyName ?? tr("dashboard.property"), locale);
   const groupNameValue = groupNameOverride ?? reservation.groupName ?? autoGroupName;
 
   const handleCopyGroupName = useCallback(async () => {
@@ -759,7 +788,13 @@ export function ReservationView({
     );
     setSavingGroupUrls(false);
     if (result && typeof result === "object" && "ok" in result && !result.ok) {
-      setGroupUrlsError(result.error);
+      setGroupUrlsError(
+        result.error.startsWith("Telegram group URL")
+          ? c.invalidLink("Telegram", "https://t.me/")
+          : result.error.startsWith("WhatsApp group URL")
+            ? c.invalidLink("WhatsApp", "https://chat.whatsapp.com/")
+            : tr("reservation.saveFailed"),
+      );
       return;
     }
     setEditingGroupUrls(false);
@@ -861,7 +896,7 @@ export function ReservationView({
           }),
         )
       : window.confirm(
-          `Delete reservation "${reservation.name}"? This removes the reservation and any guests / passport docs attached to it. If it was claimed from a synced booking, that synced event is removed too.`,
+          c.confirmDelete(reservation.name),
         );
     if (!confirmed) return;
 
@@ -873,14 +908,14 @@ export function ReservationView({
         setDeleteError(
           isDirectExtension
             ? tr("reservation.cancelExtensionFailed")
-            : result.error,
+            : c.deleteFailed,
         );
       }
     } catch {
       setDeleteError(
         isDirectExtension
           ? tr("reservation.cancelExtensionFailed")
-          : tr("reservation.saveFailed"),
+          : c.deleteFailed,
       );
     } finally {
       setDeletePending(false);
@@ -958,7 +993,7 @@ export function ReservationView({
   };
 
   const formatDate = (dateStr: string) => {
-    return parseReservationDate(dateStr)?.toLocaleDateString("en-GB", {
+    return parseReservationDate(dateStr)?.toLocaleDateString(language, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -1158,8 +1193,8 @@ export function ReservationView({
                   onClick={() => void handleDeleteReservation()}
                   disabled={deletePending}
                   aria-busy={deletePending}
-                  aria-label={isDirectExtension ? tr("reservation.cancelExtension") : "Delete reservation"}
-                  title={isDirectExtension ? tr("reservation.cancelExtension") : "Delete reservation"}
+                  aria-label={isDirectExtension ? tr("reservation.cancelExtension") : c.deleteReservation}
+                  title={isDirectExtension ? tr("reservation.cancelExtension") : c.deleteReservation}
                   className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 disabled:cursor-wait disabled:opacity-60 ${
                     isDirectExtension
                       ? "border border-rose-500/30 text-xs font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
@@ -1185,7 +1220,7 @@ export function ReservationView({
                       ? "bg-[var(--m-accent)]/10 text-[var(--m-accent)]"
                       : "bg-slate-500/10 text-slate-600 dark:text-slate-300"
                 }`}>
-                  {platformShortLabel(reservation.platform)}
+                  {platformShortLabel(reservation.platform, locale)}
                 </span>
                 {isDirectExtension && (
                   <span className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
@@ -1196,7 +1231,7 @@ export function ReservationView({
                   {formatDate(reservation.checkIn)} — {formatDate(reservation.checkOut)}
                 </span>
                 <Badge variant="outline" className="rounded-md text-xs">
-                  {stayNights()} {stayNights() === 1 ? "night" : "nights"} · {stayDays()} {stayDays() === 1 ? "day" : "days"}
+                  {formatCount(locale, stayNights(), c.nights)} · {formatCount(locale, stayDays(), c.days)}
                 </Badge>
                 <Button
                   ref={editDatesTriggerRef}
@@ -1212,7 +1247,7 @@ export function ReservationView({
                 </Button>
                 {guests.length > 0 && (
                   <Badge variant="secondary" className="rounded-md text-xs">
-                    {guests.length} guest{guests.length !== 1 && "s"}
+                    {formatCount(locale, guests.length, c.guests)}
                   </Badge>
                 )}
               </div>
@@ -1247,14 +1282,13 @@ export function ReservationView({
       {hasGuestForm && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/40 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">Pre-arrival form</p>
+            <p className="text-sm font-medium">{c.arrivalForm}</p>
             <p className="text-xs text-muted-foreground">
-              {guestFormStatusLabel() ??
-                "Copy the link, then share it with your guest via WhatsApp, SMS, or email."}
+              {guestFormStatusLabel() ?? c.shareHint}
             </p>
           </div>
           <label className="w-full text-xs text-muted-foreground">
-            Confirmed travelers
+            {c.confirmed}
             <input
               type="number"
               min={1}
@@ -1266,10 +1300,13 @@ export function ReservationView({
               }}
               onBlur={handleBookedGuestCountBlur}
               className="mt-1 h-9 w-28 rounded-md border border-border/60 bg-background px-2 text-sm text-foreground"
-              aria-label="Confirmed travelers"
+              aria-label={c.confirmed}
             />
             <span className="ml-2">
-              {bookedGuestCountState === "saving" ? "Saving…" : bookedGuestCountState === "saved" ? "Saved" : bookedGuestCountState === "error" ? "Enter 1–50" : "Set this to collect full traveler details"}
+              {bookedGuestCountState === "saving" ? tr("reservation.saving")
+                : bookedGuestCountState === "saved" ? c.saved
+                : bookedGuestCountState === "error" ? c.enterCount
+                : c.countHint}
             </span>
           </label>
           <Button
@@ -1281,14 +1318,14 @@ export function ReservationView({
             className="rounded-lg text-xs"
           >
             {guestFormGenerating
-              ? "Generating…"
+              ? c.generating
               : guestFormCopyState === "copied"
-                ? "Link copied"
+                ? c.copiedLink
                 : guestFormCopyState === "error"
-                  ? "Try again"
+                  ? c.retry
                   : guestFormSubmission
-                    ? "Copy link again"
-                    : "Copy form link"}
+                    ? c.copyAgain
+                    : c.copyForm}
           </Button>
           {guestFormSubmission?.status === "OWNER_REVIEW_REQUIRED" && (
             <Button
@@ -1297,7 +1334,7 @@ export function ReservationView({
               onClick={() => updateGuestFormStatus("approve")}
               className="rounded-lg text-xs"
             >
-              Approve checked data
+              {c.approve}
             </Button>
           )}
           {guestFormSubmission && guestFormSubmission.status !== "REVOKED" && (
@@ -1308,7 +1345,7 @@ export function ReservationView({
               onClick={() => updateGuestFormStatus("revoke")}
               className="rounded-lg text-xs text-rose-300"
             >
-              Revoke link
+              {c.revoke}
             </Button>
           )}
         </div>
@@ -1344,9 +1381,9 @@ export function ReservationView({
       <div className="space-y-2 rounded-xl border border-border/60 bg-card/40 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Messenger</p>
+            <p className="text-sm font-medium">{c.messenger}</p>
             <p className="text-xs text-muted-foreground">
-              Save the guest&rsquo;s phone for a personal chat, or paste a group&rsquo;s link to jump back in one click.
+              {c.messengerHint}
             </p>
           </div>
           <Button
@@ -1356,7 +1393,7 @@ export function ReservationView({
             onClick={handleCopyGroupName}
             className="rounded-lg text-xs"
           >
-            {groupNameCopyState === "copied" ? "Copied!" : "Copy group name"}
+            {groupNameCopyState === "copied" ? tr("common.copied") : c.copyGroup}
           </Button>
         </div>
 
@@ -1378,9 +1415,9 @@ export function ReservationView({
               }`}
             >
               {reservationPhoneState === "saving"
-                ? "Saving…"
+                ? tr("reservation.saving")
                 : reservationPhoneState === "saved"
-                  ? "Saved"
+                  ? c.saved
                   : reservationPhoneState === "error"
                     ? tr("guest.phoneInvalid")
                     : ""}
@@ -1456,6 +1493,7 @@ export function ReservationView({
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
+            aria-label={c.groupName}
             value={groupNameValue}
             onChange={(e) => setGroupNameOverride(e.target.value)}
             className="min-w-0 flex-1 rounded-md border border-border/50 bg-background/50 px-2 py-1 text-[11px] text-muted-foreground outline-none transition-colors focus:border-primary/50 focus:text-foreground"
@@ -1468,7 +1506,7 @@ export function ReservationView({
               disabled={savingGroupName}
               className="rounded-lg text-xs"
             >
-              {savingGroupName ? "Saving…" : "Save name"}
+              {savingGroupName ? tr("reservation.saving") : c.saveName}
             </Button>
           )}
           {groupNameOverride === null && reservation.groupName && (
@@ -1477,7 +1515,7 @@ export function ReservationView({
               onClick={() => { setGroupNameOverride(""); }}
               className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
             >
-              Reset to auto
+              {c.resetName}
             </button>
           )}
         </div>
@@ -1494,7 +1532,7 @@ export function ReservationView({
                 <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden="true">
                   <path d="M11.94.5C5.62.5.5 5.62.5 11.94s5.12 11.44 11.44 11.44 11.44-5.12 11.44-11.44S18.26.5 11.94.5zm5.31 7.86l-1.78 8.4c-.13.6-.49.74-.99.46l-2.74-2.02-1.32 1.27c-.15.15-.27.27-.55.27l.2-2.79 5.07-4.58c.22-.2-.05-.31-.34-.11l-6.27 3.95-2.7-.84c-.59-.18-.6-.59.12-.87l10.55-4.07c.49-.18.92.12.75.93z" />
                 </svg>
-                Open Telegram group
+                {c.openGroup("Telegram")}
               </a>
             )}
             {reservation.waGroupUrl && (
@@ -1507,7 +1545,7 @@ export function ReservationView({
                 <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden="true">
                   <path d="M20.52 3.48A11.78 11.78 0 0012.05 0C5.5 0 .2 5.3.2 11.85c0 2.09.55 4.13 1.6 5.93L0 24l6.39-1.67a11.85 11.85 0 005.66 1.44h.01c6.55 0 11.85-5.3 11.85-11.85 0-3.16-1.23-6.13-3.39-8.44zM12.06 21.7h-.01a9.84 9.84 0 01-5.02-1.37l-.36-.21-3.79.99 1.01-3.69-.23-.38a9.83 9.83 0 01-1.5-5.19c0-5.44 4.42-9.86 9.87-9.86 2.63 0 5.11 1.03 6.97 2.89a9.79 9.79 0 012.89 6.97c-.01 5.45-4.43 9.85-9.83 9.85zm5.4-7.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.66.15-.2.3-.76.96-.93 1.16-.17.2-.34.22-.64.07-.3-.15-1.25-.46-2.38-1.46a8.92 8.92 0 01-1.65-2.05c-.17-.3-.02-.46.13-.61.13-.13.3-.34.45-.51.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.66-1.6-.91-2.18-.24-.58-.49-.5-.66-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.19 5.07 4.47.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.75-.71 2-1.4.25-.69.25-1.27.17-1.4-.07-.13-.27-.2-.57-.35z" />
                 </svg>
-                Open WhatsApp group
+                {c.openGroup("WhatsApp")}
               </a>
             )}
             <button
@@ -1520,7 +1558,7 @@ export function ReservationView({
               }}
               className="text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              {reservation.tgGroupUrl || reservation.waGroupUrl ? "Edit links" : "Add group links"}
+              {reservation.tgGroupUrl || reservation.waGroupUrl ? c.editLinks : c.addLinks}
             </button>
           </div>
         ) : (
@@ -1532,7 +1570,7 @@ export function ReservationView({
                 value={editTgGroupUrl}
                 onChange={(e) => setEditTgGroupUrl(e.target.value)}
                 placeholder="https://t.me/+abcdef…"
-                className="h-8 flex-1 rounded-md border border-border/50 bg-background/50 px-2 text-xs outline-none focus:border-primary/50"
+                className="h-8 min-w-0 flex-1 rounded-md border border-border/50 bg-background/50 px-2 text-xs outline-none focus:border-primary/50"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -1542,11 +1580,11 @@ export function ReservationView({
                 value={editWaGroupUrl}
                 onChange={(e) => setEditWaGroupUrl(e.target.value)}
                 placeholder="https://chat.whatsapp.com/…"
-                className="h-8 flex-1 rounded-md border border-border/50 bg-background/50 px-2 text-xs outline-none focus:border-primary/50"
+                className="h-8 min-w-0 flex-1 rounded-md border border-border/50 bg-background/50 px-2 text-xs outline-none focus:border-primary/50"
               />
             </label>
             <p className="text-[11px] text-muted-foreground">
-              Leave a field blank to remove the saved link.
+              {c.removeLink}
             </p>
             {groupUrlsError && (
               <p className="text-[11px] text-rose-500">{groupUrlsError}</p>
@@ -1559,7 +1597,7 @@ export function ReservationView({
                 disabled={savingGroupUrls}
                 className="rounded-lg text-xs"
               >
-                {savingGroupUrls ? "Saving…" : "Save"}
+                {savingGroupUrls ? tr("reservation.saving") : tr("common.save")}
               </Button>
               <Button
                 type="button"
@@ -1568,7 +1606,7 @@ export function ReservationView({
                 onClick={() => setEditingGroupUrls(false)}
                 className="rounded-lg text-xs"
               >
-                Cancel
+                {tr("common.cancel")}
               </Button>
             </div>
           </div>
@@ -1599,7 +1637,7 @@ export function ReservationView({
             </svg>
           </div>
           <p className="text-sm font-medium">
-            {isDragActive ? "Drop here..." : "Drop passport documents"}
+            {isDragActive ? tr("reservation.dropHere") : tr("reservation.dropPassport")}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground/70">JPG, PNG, PDF</p>
         </div>
@@ -1613,8 +1651,7 @@ export function ReservationView({
           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
         </svg>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Passport documents are private to your account. RentTools support and
-          administrators cannot view the passport details you upload here.
+          {c.privacy}
         </p>
       </div>
 
@@ -1641,7 +1678,7 @@ export function ReservationView({
           </div>
           <div className="flex shrink-0 gap-2 ml-3">
             <Button variant="ghost" size="sm" className="h-7 rounded-lg text-[11px]" onClick={() => setFiles([])}>
-              Clear
+              {tr("reservation.clear")}
             </Button>
             <Button onClick={extractData} disabled={loading} size="sm" className="h-7 rounded-lg text-[11px]">
               {loading ? (
@@ -1650,10 +1687,10 @@ export function ReservationView({
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  Extracting...
+                  {tr("reservation.extracting")}
                 </span>
               ) : (
-                `Extract (${files.length})`
+                `${tr("reservation.extract")} (${files.length})`
               )}
             </Button>
           </div>
@@ -1679,13 +1716,17 @@ export function ReservationView({
           <div className="flex items-center justify-between">
             <span className="font-medium">
               {extractionResult.successful === extractionResult.total
-                ? `Extracted ${extractionResult.successful}/${extractionResult.total} passports successfully`
-                : `${extractionResult.successful}/${extractionResult.total} extracted, ${extractionResult.total - extractionResult.successful} failed`}
+                ? c.extracted(extractionResult.successful, extractionResult.total)
+                : c.partial(
+                    extractionResult.successful,
+                    extractionResult.total,
+                    extractionResult.total - extractionResult.successful,
+                  )}
             </span>
             <button
               onClick={() => setExtractionResult(null)}
               className="text-muted-foreground/40 hover:text-[var(--ink)]"
-              aria-label="Dismiss extraction summary"
+              aria-label={c.dismiss}
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1717,12 +1758,12 @@ export function ReservationView({
               <button
                 onClick={() => setTemplatePickerOpen((v) => !v)}
                 className="flex items-center gap-1.5 rounded-md border border-border/30 bg-card/30 px-3 py-1.5 text-xs font-medium text-[var(--ink-3)] transition-all hover:border-border/60 hover:bg-card/60 hover:text-[var(--ink)]"
-                title="Generate a message from a saved template"
+                title={c.chooseTemplate}
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 12c0 4.97-4.03 9-9 9-1.41 0-2.74-.32-3.92-.9L3 21l.9-5.08A8.96 8.96 0 013 12c0-4.97 4.03-9 9-9s9 4.03 9 9z" />
                 </svg>
-                Generate message
+                {c.generate}
                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                 </svg>
@@ -1759,12 +1800,12 @@ export function ReservationView({
             <button
               onClick={exportGuestsCsv}
               className="flex items-center gap-1.5 rounded-md border border-border/30 bg-card/30 px-3 py-1.5 text-xs font-medium text-[var(--ink-3)] transition-all hover:border-border/60 hover:bg-card/60 hover:text-[var(--ink)]"
-              title="Export all guest data to CSV"
+              title={c.exportGuests}
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
               </svg>
-              Export CSV
+              {c.exportCsv}
             </button>
           )}
         </div>
@@ -1789,12 +1830,12 @@ export function ReservationView({
                     : "bg-[var(--m-accent)] text-white hover:bg-[var(--m-accent-2)]"
                 }`}
               >
-                {copyState === "copied" ? "Copied!" : "Copy"}
+                {copyState === "copied" ? tr("common.copied") : tr("common.copy")}
               </button>
               <button
                 onClick={() => setActiveTemplate(null)}
                 className="rounded-md p-1 text-muted-foreground/60 hover:bg-muted/40 hover:text-foreground"
-                aria-label="Close template preview"
+                aria-label={c.closePreview}
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1832,7 +1873,7 @@ export function ReservationView({
           history. */}
       {guestFormSubmission?.submittedAt && guestFormSubmission.answers.length > 0 && (
         <div className="rounded-xl border border-border/60 bg-card/40 p-4">
-          <h3 className="text-sm font-semibold">Pre-arrival answers</h3>
+          <h3 className="text-sm font-semibold">{c.answers}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {guestFormStatusLabel()}
           </p>
@@ -1853,13 +1894,15 @@ export function ReservationView({
 
       {guestFormSubmission && guestFormSubmission.travelers.length > 0 && (
         <div className="rounded-xl border border-border/60 bg-card/40 p-4">
-          <h3 className="text-sm font-semibold">Guest registration review</h3>
+          <h3 className="text-sm font-semibold">{c.registration}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {guestFormSubmission.travelerCount} traveler{guestFormSubmission.travelerCount === 1 ? "" : "s"} · {guestFormStatusLabel()}
+            {formatCount(locale, guestFormSubmission.travelerCount, c.travelers)} · {guestFormStatusLabel()}
           </p>
           {guestFormSubmission.warnings.length > 0 && (
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-amber-300">
-              {guestFormSubmission.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+              {guestFormSubmission.warnings.map((warning) => (
+                <li key={warning}>{warning.replace(/non-EU border data incomplete$/, c.borderWarning)}</li>
+              ))}
             </ul>
           )}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -1867,26 +1910,29 @@ export function ReservationView({
               <details key={traveler.clientId} className="rounded-md border border-border/40 bg-background/40 p-3">
                 <summary className="cursor-pointer list-none">
                 <p className="text-sm font-medium">
-                  {traveler.firstName} {traveler.lastName}{traveler.isLead ? " · lead" : ""}
+                  {traveler.firstName} {traveler.lastName}{traveler.isLead ? " · " + c.lead : ""}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {traveler.documentType} {traveler.documentNumberMasked}
+                  {documentLabel(traveler.documentType)} {traveler.documentNumberMasked}
                 </p>
                 </summary>
                 <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
-                  <dt className="text-muted-foreground">Born</dt><dd>{traveler.dateOfBirth}</dd>
-                  <dt className="text-muted-foreground">Birth place</dt><dd>{traveler.birthPlace}, {traveler.birthCountry}</dd>
-                  <dt className="text-muted-foreground">Citizenship</dt><dd>{traveler.citizenshipCountry}</dd>
-                  <dt className="text-muted-foreground">Residence</dt><dd>{traveler.residenceAddress}, {traveler.residencePlace}, {traveler.residenceCountry}</dd>
-                  <dt className="text-muted-foreground">Document</dt><dd>{traveler.documentType} {traveler.documentNumberMasked}</dd>
-                  <dt className="text-muted-foreground">Tax suggestion</dt><dd>{traveler.taxCategorySuggestion ?? "Review required"}</dd>
-                  {traveler.borderEntryDate && <><dt className="text-muted-foreground">Border entry</dt><dd>{traveler.borderEntryDate} · {traveler.borderEntryPlace} · {traveler.borderEntryPoint}</dd></>}
+                  <dt className="text-muted-foreground">{c.born}</dt><dd>{formatDate(traveler.dateOfBirth)}</dd>
+                  <dt className="text-muted-foreground">{c.birthPlace}</dt><dd>{traveler.birthPlace}, {traveler.birthCountry}</dd>
+                  <dt className="text-muted-foreground">{c.citizenship}</dt><dd>{traveler.citizenshipCountry}</dd>
+                  <dt className="text-muted-foreground">{c.residence}</dt><dd>{traveler.residenceAddress}, {traveler.residencePlace}, {traveler.residenceCountry}</dd>
+                  <dt className="text-muted-foreground">{c.document}</dt><dd>{documentLabel(traveler.documentType)} {traveler.documentNumberMasked}</dd>
+                  <dt className="text-muted-foreground">{c.suggestion}</dt><dd>{taxLabel(traveler.taxCategorySuggestion)}</dd>
+                  {traveler.borderEntryDate && <><dt className="text-muted-foreground">{c.entry}</dt><dd>{formatDate(traveler.borderEntryDate)} · {traveler.borderEntryPlace} · {traveler.borderEntryPoint}</dd></>}
                 </dl>
               </details>
             ))}
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            Document numbers remain masked in the browser. Approval confirms review only; it does not submit anything to eVisitor.{guestFormSubmission.lastChangedAt ? ` Last changed ${new Date(guestFormSubmission.lastChangedAt).toLocaleString()}.` : ""}
+            {c.masking}
+            {guestFormSubmission.lastChangedAt && (
+              " " + c.lastChanged(new Date(guestFormSubmission.lastChangedAt).toLocaleString(language))
+            )}
           </p>
         </div>
       )}
@@ -1896,13 +1942,13 @@ export function ReservationView({
         <div className="rounded-xl border border-[var(--line)] bg-[var(--bg)]">
           <div className="flex items-center justify-between border-b border-border/30 px-4 py-2.5">
             <span className="text-xs font-medium text-[var(--ink-3)]">
-              Extraction Log
+              {tr("reservation.extractionLog")}
             </span>
             <button
               onClick={() => setLogs([])}
               className="text-xs text-[var(--ink-4)] hover:text-[var(--ink)]"
             >
-              Clear
+              {tr("reservation.clear")}
             </button>
           </div>
           <div ref={logRef} className="overflow-y-auto p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed" style={{ maxHeight: 200 }}>

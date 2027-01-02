@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
 import type { Reservation } from "@/lib/types";
 import { findClaimSourceMismatches } from "./claim-source-mismatches";
 import type { CalendarEvent } from "./types";
+import { toDateStr } from "./utils";
 
 interface CopyShape {
   title: string;
@@ -58,7 +60,19 @@ interface ClaimSourceNoticeProps {
 
 export function ClaimSourceNotice({ reservations, events, loading }: ClaimSourceNoticeProps) {
   const { locale } = useI18n();
-  const mismatches = loading ? [] : findClaimSourceMismatches(reservations, events);
+  const [today, setToday] = useState(() => toDateStr(new Date()));
+  useEffect(() => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const update = () => setToday(toDateStr(new Date()));
+    const timer = window.setTimeout(update, midnight.getTime() - Date.now());
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [today]);
+  const mismatches = loading ? [] : findClaimSourceMismatches(reservations, events, today);
   if (mismatches.length === 0) return null;
   const c = COPY[locale];
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Reservation } from "@/lib/types";
-import { findClaimSourceMismatches } from "./claim-source-mismatches";
+import { findClaimSourceMismatches as findForDay } from "./claim-source-mismatches";
 import type { CalendarEvent } from "./types";
 
 const claim: Reservation = {
@@ -25,7 +25,29 @@ const source: CalendarEvent = {
   endDate: "2028-04-16",
 };
 
+function findClaimSourceMismatches(reservations: readonly Reservation[], events: readonly CalendarEvent[]) {
+  return findForDay(reservations, events, "2028-04-01");
+}
+
 describe("explicit claim and source date mismatches", () => {
+  it("stops at the last checkout, even when the source ends first", () => {
+    expect(findForDay([claim], [source], "2028-04-15")).toHaveLength(1);
+    expect(findForDay([claim], [source], "2028-04-16")).toEqual([]);
+    expect(findForDay([claim], [source], "2028-06-10")).toEqual([]);
+    const longer = { ...claim, checkOut: "2028-04-18" };
+    expect(findForDay([longer], [source], "2028-04-17")).toHaveLength(1);
+    expect(findForDay([longer], [source], "2028-04-18")).toEqual([]);
+  });
+
+  it("suppresses only the exact date pairs from the manual edit", () => {
+    const edited = { ...claim, manualDateOverride: "2028-04-10/2028-04-14/2028-04-10/2028-04-16" };
+    expect(findClaimSourceMismatches([edited], [source])).toEqual([]);
+    expect(findClaimSourceMismatches([edited], [{ ...source, endDate: "2028-04-17" }])).toHaveLength(1);
+    expect(findClaimSourceMismatches([{ ...edited, checkIn: "2028-04-09" }], [source])).toHaveLength(1);
+    expect(findClaimSourceMismatches([edited], [{ ...source, startDate: "2028-04-15" }]))
+      .toMatchObject([{ overlapsSource: false }]);
+  });
+
   it("compares local reservation dates with the original source range", () => {
     expect(findClaimSourceMismatches([claim], [source])).toEqual([{
       reservationId: 1,

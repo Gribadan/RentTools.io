@@ -5,7 +5,7 @@ import { logAudit } from "@/lib/audit";
 import { notifyPropertyChange } from "@/lib/live-events";
 import { canManageProperty } from "@/lib/ownership";
 import { normalizePhone } from "@/lib/sanitize";
-import { parseReservationDate, reservationOverlapFilter } from "@/lib/reservation-dates";
+import { manualDateOverrideKey, parseReservationDate, reservationOverlapFilter } from "@/lib/reservation-dates";
 import { loadEffectiveLinkedStayRange } from "@/lib/linked-stay";
 
 async function loadManageableReservation(
@@ -241,6 +241,14 @@ export async function PATCH(
             },
             select: { startDate: true, endDate: true },
           });
+          // Forms also submit unchanged dates on guest-detail edits. Those
+          // must never acknowledge a new discrepancy from the provider.
+          if (owned.linkedEventRole === "claim" &&
+              (newStartStr !== currentStartStr || newEndStr !== currentEndStr)) {
+            data.manualDateOverride = linkedSource
+              ? manualDateOverrideKey(newStartStr, newEndStr, linkedSource.startDate, linkedSource.endDate)
+              : null;
+          }
           if (linkedSource) {
             const effectiveSource = await loadEffectiveLinkedStayRange({
               propertyId: current.propertyId,

@@ -16,6 +16,7 @@ import {
 } from "@/components/calendar/extension-actions-popover";
 import { ConflictBanner } from "@/components/calendar/conflict-banner";
 import { ClaimSourceNotice } from "@/components/calendar/claim-source-notice";
+import { claimDisplayBars } from "@/components/calendar/claim-source-mismatches";
 import { useCalendarFetch, SYNC_COOLDOWN_MS } from "@/components/calendar/use-calendar-fetch";
 import { useCalendarData } from "@/components/calendar/use-calendar-data";
 import {
@@ -308,6 +309,10 @@ export function PropertyCalendar({
   });
 
   const data = useCalendarData(property, syncedEvents, links, overrides);
+  const displayBars = useMemo(
+    () => claimDisplayBars(data.bars, property.reservations, syncedEvents),
+    [data.bars, property.reservations, syncedEvents],
+  );
 
   // RT-25.10 tick 2 — fetch the priority-0 cleaner so the cleaning chips
   // can show "🧹 {name}" as a hover tooltip. The cleaning sidebar in
@@ -782,7 +787,7 @@ export function PropertyCalendar({
                   minNights={property.minNights || 3}
                   checkInTime={property.checkInTime || "14:00"}
                   checkOutTime={property.checkOutTime || "12:00"}
-                  bars={data.bars}
+                  bars={displayBars}
                   bufferDates={data.bufferDates}
                   potentialDates={data.potentialDates}
                   unbookableDates={data.unbookableDates}

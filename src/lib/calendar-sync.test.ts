@@ -172,6 +172,7 @@ describe("calendar sync — durable linked reservation metadata", () => {
         linkedEventUid: null,
         linkedEventPlatform: null,
         linkedEventRole: null,
+        manualDateOverride: null,
       },
     });
   });
@@ -252,7 +253,7 @@ describe("calendar sync — authoritative snapshots", () => {
         checkIn: { gte: new Date("2099-08-19"), lt: new Date("2099-08-20") },
         checkOut: { gte: new Date("2099-08-23"), lt: new Date("2099-08-24") },
       },
-      data: { checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-24") },
+      data: { checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-24"), manualDateOverride: null },
     });
     expect(fetch).toHaveBeenCalledWith(link.icalExportUrl, expect.objectContaining({ cache: "no-store" }));
   });

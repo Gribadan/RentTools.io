@@ -26,6 +26,7 @@ beforeAll(async () => {
   await database.$executeRawUnsafe(`CREATE TABLE "Reservation" (
     "id" INTEGER PRIMARY KEY, "propertyId" INTEGER, "name" TEXT, "platform" TEXT,
     "linkedEventUid" TEXT, "linkedEventPlatform" TEXT, "linkedEventRole" TEXT,
+    "manualDateOverride" TEXT,
     "checkIn" DATETIME, "checkOut" DATETIME, "updatedAt" DATETIME
   )`);
   await database.$executeRawUnsafe(`CREATE TABLE "CalendarEvent" (
@@ -70,20 +71,24 @@ afterAll(() => database.$disconnect());
 
 describe("source date changes with saved guest details", () => {
   it.each(["source-uid", "replacement-uid"])("follows changed dates for %s while preserving corrections, other channels and extensions", async uid => {
+    const edit = "2099-08-19/2099-08-25/2099-08-19/2099-08-23";
+    await database.$executeRaw`UPDATE "Reservation" SET "manualDateOverride" = ${edit} WHERE "id" = 2`;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(generateICal([
       { uid, summary: "Reserved", startDate: "2099-08-18", endDate: "2099-08-22" },
     ]))));
     expect(await syncAllCalendars({ propertyIds: [12] })).toMatchObject({ errors: 0 });
     const rows = await database.reservation.findMany({
       orderBy: { id: "asc" },
-      select: { id: true, name: true, checkIn: true, checkOut: true, linkedEventUid: true },
+      select: { id: true, name: true, checkIn: true, checkOut: true, linkedEventUid: true, manualDateOverride: true },
     });
     for (const id of [1, 4]) {
       expect(rows.find(row => row.id === id)).toMatchObject({
         name: "Saved guest name", checkIn: new Date("2099-08-18"), checkOut: new Date("2099-08-22"), linkedEventUid: uid,
       });
     }
-    expect(rows.find(row => row.id === 2)).toMatchObject({ checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-25") });
+    expect(rows.find(row => row.id === 2)).toMatchObject({
+      checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-25"), manualDateOverride: edit,
+    });
     expect(rows.find(row => row.id === 3)).toMatchObject({ checkIn: new Date("2099-08-23"), checkOut: new Date("2099-08-25") });
     expect(rows.find(row => row.id === 5)).toMatchObject({ checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-23"), linkedEventUid: "source-uid" });
     expect(rows.find(row => row.id === 6)).toMatchObject({ checkIn: new Date("2099-08-19"), checkOut: new Date("2099-08-23") });
