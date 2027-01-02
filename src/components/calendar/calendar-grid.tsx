@@ -363,7 +363,9 @@ export function CalendarGrid({
                     const segmentEnd = addDaysStr(ds, seg.span);
                     const hasConflict = !seg.isAvailabilityBlock && (seg.conflictDates ?? [...conflictDates])
                       .some(date => date >= ds && date < segmentEnd);
-                    const label = seg.isAvailabilityBlock ? `${seg.name} · ${t("calendar.availabilityBlock")}` : seg.name;
+                    const showDirect = seg.isExtension || seg.isManualPart;
+                    const label = showDirect ? `${directCopy.label} · ${seg.name}`
+                      : seg.isAvailabilityBlock ? `${seg.name} · ${t("calendar.availabilityBlock")}` : seg.name;
                     // Vertical stacking: rowIdx 0 keeps the original
                     // top-7 sm:top-9 position. rowIdx 1 sits below by
                     // ~16/22 px so it lands cleanly in the enlarged
@@ -456,7 +458,7 @@ export function CalendarGrid({
                           // like Airbnb ones.
                           hasConflict ? "bg-rose-500 ring-1 ring-rose-500/40" :
                           seg.isAvailabilityBlock ? "bg-slate-600/80 ring-1 ring-slate-300/30" :
-                          seg.isExtension ? "bg-slate-600 ring-1 ring-slate-300/40" :
+                          showDirect ? "bg-slate-600 ring-1 ring-slate-300/40" :
                           seg.platform === "booking" ? "bg-[#003580]" :
                           seg.platform === "airbnb" ? "bg-[var(--m-accent)]" :
                           seg.platform === "vrbo" ? "bg-[#2c5da9]" :
@@ -465,25 +467,25 @@ export function CalendarGrid({
                           // see at a glance "this is mine, not from a
                           // platform feed".
                           "bg-slate-500 ring-1 ring-slate-300/30"
-                        } ${(seg.reservationId || seg.eventUid) ? "hover:brightness-110" : ""} ${seg.isExtension ? "ring-1 ring-white/30 ring-dashed" : ""}`}
+                        } ${(seg.reservationId || seg.eventUid) ? "hover:brightness-110" : ""} ${showDirect ? "ring-1 ring-white/30 ring-dashed" : ""}`}
                         style={{
                           left: leftStyle,
                           width: widthStyle,
                           zIndex: 10,
-                          backgroundImage: seg.isExtension || seg.isAvailabilityBlock
+                          backgroundImage: showDirect || seg.isAvailabilityBlock
                             ? "repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,0.22) 6px 8px)"
                             : undefined,
                         }}
                         title={seg.isExtension ? directTitle : regularTitle}
                       >
-                        {seg.isExtension && (abutsLeftPartner || abutsRightPartner) && (
+                        {showDirect && (abutsLeftPartner || abutsRightPartner) && (
                           <span
                             aria-hidden="true"
                             className={`pointer-events-none absolute inset-y-0 w-[3px] ${abutsLeftPartner ? "left-0" : "right-0"}`}
                             style={{ backgroundColor: platformColor(sourcePlatform) }}
                           />
                         )}
-                        {seg.showLabel ? (seg.isExtension ? `${directCopy.label} · ${seg.name}` : label) : ""}
+                        {seg.showLabel ? label : ""}
                       </div>
                     );
                   })}

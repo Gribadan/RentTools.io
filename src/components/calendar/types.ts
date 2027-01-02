@@ -36,6 +36,8 @@ export interface CalendarBar {
   /** Symmetric: a linked partner abuts on the RIGHT. */
   linkedAfter?: boolean;
   isExtension?: boolean;
+  /** Extra nights within a claim, with no independent extension actions. */
+  isManualPart?: boolean;
   isAvailabilityBlock?: boolean;
   conflictDates?: string[];
   /** Vertical stacking row assigned by the interval-graph coloring

@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS "Reservation" (
     "linkedEventUid" TEXT,
     "linkedEventPlatform" TEXT,
     "linkedEventRole" TEXT,
+    "manualDateOverride" TEXT,
     "propertyId" INTEGER NOT NULL,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "Reservation_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "Property" ("id") ON DELETE CASCADE ON UPDATE CASCADE
@@ -219,6 +220,7 @@ CREATE TABLE IF NOT EXISTS "SyncLog" (
     // changes the source event's range.
     `ALTER TABLE "Reservation" ADD COLUMN "linkedEventPlatform" TEXT`,
     `ALTER TABLE "Reservation" ADD COLUMN "linkedEventRole" TEXT`,
+    `ALTER TABLE "Reservation" ADD COLUMN "manualDateOverride" TEXT`,
     `CREATE INDEX IF NOT EXISTS "Reservation_propertyId_linkedEventPlatform_linkedEventUid_idx" ON "Reservation"("propertyId", "linkedEventPlatform", "linkedEventUid")`,
     `ALTER TABLE "Property" ADD COLUMN "updatedAt" DATETIME`,
     `ALTER TABLE "Reservation" ADD COLUMN "updatedAt" DATETIME`,
