@@ -127,7 +127,8 @@ export async function POST(request: NextRequest) {
         parsed = JSON.parse(cleaned);
         if (!Array.isArray(parsed)) parsed = [parsed];
       } catch {
-        console.error("Failed to parse Gemini response:", responseText);
+        // The reply holds document data, so only its size may reach the log.
+        console.error("Failed to parse Gemini response:", responseText.length, "characters");
         continue;
       }
 
@@ -183,7 +184,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ data: savedItems });
   } catch (error) {
-    console.error("Extraction error:", error);
+    // Prisma quotes the rejected values, which here are document data.
+    const name = error instanceof Error ? error.name : "UnknownError";
+    console.error("Extraction error:", name, error instanceof Error && !name.startsWith("Prisma") ? error.message : "");
     if (userId !== null) {
       await prisma.extractionLog
         .create({ data: { userId, fileCount, success: false } })

@@ -88,7 +88,8 @@ export async function PATCH(
       where: { id: numId },
       data,
     });
-    await logAudit(session.userId, "update", "guest", numId, data);
+    // The history names the changed fields only: document data must not be copied there.
+    await logAudit(session.userId, "update", "guest", numId, Object.fromEntries(Object.keys(data).map((field) => [field, true])));
     return NextResponse.json(guest);
   } catch (err) {
     console.error("Route error:", err);
