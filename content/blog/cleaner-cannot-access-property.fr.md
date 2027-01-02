@@ -1,8 +1,8 @@
 ---
 slug: cleaner-cannot-access-property
 locale: fr
-title: "Le ménage est prévu, mais la personne ne peut pas entrer"
-excerpt: "La personne chargée du ménage est sur place, sans pouvoir commencer. Clarifiez l’accès, convenez de la suite et réévaluez la préparation avant l’arrivée du voyageur."
+title: "La porte reste fermée. Y a-t-il encore le temps de faire le ménage ?"
+excerpt: "Pour savoir combien de temps attendre la clé, partez de l’heure d’arrivée et vérifiez à quelle heure la personne chargée du ménage doit repartir."
 status: published
 tags:
   - cleaning:Ménage
@@ -13,47 +13,25 @@ ogImageWidth: 1600
 ogImageHeight: 900
 
 tldr: |
-  - Vérifiez le logement, le rendez-vous convenu et l’obstacle précis à l’entrée.
-  - Obtenez l’accord de la personne responsable et clarifiez la durée d’attente possible.
-  - Après l’entrée, réévaluez le travail restant avant de confirmer que le logement est prêt.
+  Repérez la porte qui pose problème. Pour calculer l’heure limite de début du ménage, tenez compte du prochain rendez-vous de la personne sur place et du temps nécessaire pour vérifier le logement.
 ---
 
-Imaginez que la personne chargée du ménage arrive pour le changement de voyageurs convenu, mais que les instructions ne lui permettent pas d’entrer. Elle est présente, pourtant le ménage n’a pas commencé. Envoyer quelqu’un d’autre devant la même porte ne suffit donc pas forcément à sauver l’intervention.
+« Je suis devant la porte » peut vouloir dire « je suis à l’interphone, dans la cour ». Avant de faire apporter un double des clés de l’appartement, demandez à la personne quelle entrée elle voit et jusqu’où elle a pu suivre vos indications.
 
-L’hôte doit résoudre deux questions : comment donner accès à la personne autorisée et ce que le retard implique pour la prochaine arrivée. Gardez ces questions distinctes jusqu’à confirmation de l’entrée et évaluation du travail restant.
+Vérifiez ensemble l’adresse et la date du rendez-vous. Si vous ignorez si les voyageurs précédents sont partis, contactez-les et demandez à la personne chargée du ménage d’attendre dehors. Faites appel à quelqu’un qui a l’autorisation d’ouvrir. Ne diffusez pas le code dans une conversation de groupe et ne demandez à personne de forcer la porte.
 
-## Repérez l’étape qui bloque l’entrée
+## Les voyageurs arrivent à 15 h
 
-Vérifiez ensemble le logement, la date et le début d’intervention convenu. Le problème consiste-t-il à trouver l’immeuble, à franchir l’entrée commune ou à ouvrir le logement lui-même ? Une confusion d’adresse appelle une autre réponse qu’un contact d’accueil injoignable.
+Prenons un ménage de 90 minutes suivi d’un dernier tour de 15 minutes. Il faut que le ménage se termine à 14 h 45 et commence au plus tard à **13 h 15**. À 13 h, il vous reste un quart d’heure pour trouver la clé.
 
-Relisez les instructions actuelles ensemble. Confirmez qu’il s’agit de l’organisation prévue pour cette intervention, plutôt que d’un ancien message. Si le voyageur précédent peut encore être à l’intérieur, faites d’abord confirmer son départ par l’hôte responsable. Le [point de passage après le départ](/fr/blog/checkout-confirmation-cleaning-handover) traite cette incertitude distincte.
+Mais si la personne doit repartir à 14 h 30 pour son prochain rendez-vous, il faut commencer dès 13 h. Les voyageurs arrivent dans deux heures et vous n’avez déjà plus de marge.
 
-Ne demandez pas de forcer la porte ou de contourner l’organisation d’accès. Si la cause reste inconnue, la personne responsable du logement doit organiser l’aide adaptée. Une panne de serrure supposée n’est pas un diagnostic.
+Le planning général de RentTools signale les jours où la même personne est désignée en priorité pour le ménage de deux logements. Demandez-lui à quelle heure elle doit partir, trajet compris.
 
-## Convenez d’une action et d’une attente réalistes
+## Le double des clés arrivera à 13 h 30
 
-Joignez la personne capable de lever cet obstacle précis. Un message envoyé reste une demande : obtenez son accord et un prochain point d’information. Demandez à la personne chargée du ménage si ses engagements suivants lui permettent d’attendre. Le temps d’attente ne prolonge pas automatiquement l’intervention.
+Même si la personne peut rester, elle finira le ménage à 15 h. Vous aurez terminé votre vérification à 15 h 15. Voici un exemple de message à envoyer aux voyageurs avant leur arrivée.
 
-Rendez l’accord immédiat explicite :
+> Bonjour, la personne chargée du ménage n’a pas encore pu entrer dans l’appartement. Nous risquons de vous accueillir un peu plus tard que prévu. Je vous redonne des nouvelles d’ici 13 h 45. Dites-moi si vous êtes déjà dans le quartier.
 
-- Qui s’occupe de l’accès, quelle action cette personne accepte et quand elle répondra.
-- Si la personne chargée du ménage attend, repart ou reviendra selon un nouvel accord.
-- Qui réévaluera le programme de ménage après confirmation de l’entrée.
-
-Exemple hypothétique : un contact local accepte de venir, tandis que la personne chargée du ménage peut attendre jusqu’au prochain point convenu. Si ce contact devient indisponible, l’hôte doit prévoir une autre solution ; le premier message ne maintient pas le plan à lui seul. La [fiche du contact joignable](/fr/blog/host-unavailable-turnover-contact) aide à transmettre la responsabilité.
-
-## Réévaluez le ménage après l’ouverture
-
-Faites confirmer l’entrée dans le bon logement. Examinez ensuite le travail restant et le temps réellement disponible avant l’arrivée convenue. Retrouver l’accès est une étape utile, mais ne prouve pas que le ménage est terminé.
-
-Si l’intervention ne peut plus être achevée par la même personne, convenez des tâches restantes et d’une vraie transmission. Le [guide de remplacement pour le ménage](/fr/blog/cleaner-cancels-turnover-backup) aide à organiser une relève qui a accepté la mission. Vérifiez son accès avant de l’envoyer.
-
-Les [règles de base d’Airbnb pour les hôtes](https://www.airbnb.com/help/article/2895) exigent un logement propre avant l’arrivée. Si le retard affecte l’arrivée convenue, donnez au voyageur les faits confirmés et le prochain point d’information. Ne promettez pas une nouvelle heure de disponibilité avant d’avoir évalué le travail. Conservez les changements de réservation convenus dans la conversation correspondante.
-
-## Clôturez séparément l’accès et le ménage
-
-Les fiches de ménage RentTools comportent une date, un statut et des notes. À la bonne date, indiquez que l’accès a retardé le début, qui prend en charge la prochaine action et si l’entrée est désormais confirmée. Limitez la note à la transmission opérationnelle ; n’y copiez pas les informations permettant de déverrouiller la porte.
-
-Le statut doit refléter le résultat réel du ménage. Résoudre l’accès ne suffit pas pour marquer l’intervention comme terminée. RentTools n’ouvre pas la porte, n’envoie pas un contact local et ne confirme pas à votre place que le logement est prêt.
-
-Avant la prochaine intervention, corrigez les instructions à l’origine du problème et vérifiez que la personne prévue dispose de l’organisation actuelle. [Ouvrez RentTools](/fr/onboard) pour noter le résultat à la date concernée, y compris les travaux encore ouverts. Clôturez l’incident après vérification de l’accès et du résultat du ménage.
+Écrivez à l’heure convenue, même si vous attendez toujours la clé. Avant de faire venir quelqu’un d’autre, vérifiez qui pourra lui ouvrir. Après le ménage, corrigez le passage de vos instructions qui a posé problème.

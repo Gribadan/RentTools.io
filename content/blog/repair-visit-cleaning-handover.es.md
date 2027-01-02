@@ -1,8 +1,8 @@
 ---
 slug: repair-visit-cleaning-handover
 locale: es
-title: "Reparación tras la limpieza: organiza el repaso"
-excerpt: "Una visita de reparación después de limpiar puede dejar trabajo pendiente. Define qué cambió, el acceso y la revisión final antes de recibir al próximo huésped."
+title: "El fontanero vino después de la limpieza. ¿Hace falta otro repaso?"
+excerpt: "En la foto se ve el grifo nuevo, pero no las pisadas del pasillo. Cómo decidir qué queda por limpiar y pedir un precio por una segunda visita."
 status: published
 tags:
   - cleaning:Cleaning
@@ -11,51 +11,25 @@ tags:
 ogImageUrl: /blog-covers/repair-visit-cleaning-handover.webp
 ogImageWidth: 1600
 ogImageHeight: 900
+
 tldr: |
-  - Averigua qué cambió con la reparación antes de organizar otra limpieza.
-  - Confirma por separado el fin técnico de la reparación y el de la limpieza.
-  - Da un encargo concreto y revisa el alojamiento después de la última visita.
+  Pregunta al fontanero qué ha movido y si tiene que volver. Recorre el trayecto desde la entrada hasta el baño antes de encargar otra limpieza completa.
 ---
 
-La limpieza entre estancias ha terminado. Después vuelve el fontanero a cambiar un grifo, mueve objetos bajo el lavabo y deja embalajes. El calendario sigue indicando «terminado», pero ese estado describe el alojamiento antes de la reparación.
+El grifo reluce en la foto. Fuera de plano han quedado una caja vacía en la entrada, las huellas de los zapatos en el pasillo y las toallas que el fontanero sacó del mueble para llegar a las tuberías.
 
-En una vivienda vacía entre estancias, importa saber qué falta después de que salga la última persona. Repetir toda la limpieza puede ser innecesario; no revisar nada puede dejar sin atender la zona que cambió. Empieza con un breve traspaso a quien prepara el alojamiento.
+## Empieza por donde dejó las herramientas
 
-## Confirma que la zona se puede entregar
+Sigue el recorrido hasta el baño y abre el mueble del lavabo. ¿Está todo en su sitio? Si gestionas el alojamiento a distancia, pide a quien siga allí que haga ese recorrido antes de irse.
 
-Pregunta a la persona responsable de la reparación si ha terminado la visita, si debe volver y qué queda pendiente. Obtén del especialista las restricciones o instrucciones pertinentes para el siguiente uso. No pidas a quien limpia que certifique una reparación ni que decida si es aceptable un problema técnico sin resolver.
+Pregunta al fontanero si ya se puede usar el lavabo. Quizá tenga que volver con una pieza y sacar otra vez todo lo que hay debajo. En ese caso, deja la última revisión para después de su regreso. Pídele que se lleve los materiales que hayan sobrado.
 
-Las [expectativas de Airbnb para anfitriones](https://www.airbnb.com/help/article/3057) incluyen resolver los riesgos para la salud y la seguridad. Una foto ordenada no demuestra que un problema técnico esté solucionado. Si falta esa confirmación, conserva una tarea separada con responsable.
+## Cómo pedir un repaso y acordar el precio
 
-Comprueba cuándo podrá entrar realmente quien limpia y si otra visita volverá a afectar la misma zona. Acuerda el orden con ambas personas. Limpiar antes de que vuelva el técnico puede dejar el mismo trabajo para después. Si se afecta la disponibilidad, gestiona por separado el [bloqueo por mantenimiento y la reapertura](/es/blog/maintenance-calendar-hold-reopening).
+Si la cocina y los dormitorios siguen limpios, dilo. Así la persona que hace la limpieza podrá calcular cuánto tardará y cuánto te cobrará por volver. Por ejemplo, si los huéspedes llegan a las 16:00, puedes escribirle lo siguiente.
 
-## Describe los cambios, no solo pide ordenar
+> El fontanero ha terminado y ya se puede usar el lavabo. ¿Podrías fregar el suelo del pasillo y del baño, retirar la caja vacía y guardar las toallas limpias? ¿Te daría tiempo a terminar para las 15:00? ¿Cuánto costaría esta segunda visita?
 
-Pregunta a alguien presente qué se movió, utilizó o dejó allí. Una reparación pequeña no implica necesariamente poca limpieza. El recorrido del equipo puede importar tanto como el rincón reparado.
+Si te responde que puede llegar a las tres, todavía te falta saber a qué hora terminará. Consulta el calendario de limpieza de RentTools para ver si tiene otra limpieza prevista ese día. Acuerda el horario y el precio directamente con esa persona.
 
-Incluye cuatro puntos en el encargo:
-
-- Las habitaciones y la ruta de acceso afectadas por la visita.
-- La limpieza habitual, retirada de residuos y reposición de objetos que realmente hacen falta.
-- Las instrucciones del especialista que condicionan el inicio y quién aclarará las dudas.
-- La persona que revisará el resultado y el plazo para hacerlo antes de la llegada.
-
-No trates residuos desconocidos o materiales del técnico como basura corriente de una estancia. Aclara primero ese trabajo con el especialista responsable, sin indicar un método de limpieza para una sustancia desconocida.
-
-Ejemplo hipotético: dormitorio y cocina siguen igual, pero hay que limpiar la zona del lavabo, retirar embalajes y reponer lo apartado para trabajar. El repaso cubre esas tareas y la ruta del equipo; no demuestra que todas las habitaciones necesiten otra limpieza completa.
-
-Las [normas básicas de Airbnb para anfitriones](https://www.airbnb.com/help/article/2895) exigen un alojamiento limpio antes de la entrada y un alto nivel de limpieza. Decide lo pendiente según el estado posterior a la reparación, no basándote en una confirmación antigua.
-
-## Cierra el repaso después de la última visita
-
-Los registros de limpieza de RentTools tienen fecha, estado y notas. Actualiza la instrucción pertinente para distinguir la limpieza inicial del repaso. Hay un registro por propiedad y fecha: una segunda visita ese día no crea automáticamente otra orden de trabajo ni un historial de visitas.
-
-Nota ilustrativa de coordinación:
-
-«Limpieza inicial terminada. Después hubo una visita de reparación. Acordado el repaso de la zona del lavabo y la ruta del equipo; finalización aún pendiente. El anfitrión confirmará el resultado técnico por separado y revisará el alojamiento después del repaso».
-
-Adapta la nota al acuerdo real y el estado a la limpieza pendiente. Confirma el encargo directamente: guardar una nota no prueba que se haya leído o aceptado. RentTools no envía técnicos ni verifica la finalización técnica.
-
-Después de la última visita relevante, revisa la zona afectada, los objetos repuestos y el recorrido. Si ayudan las fotos, utiliza la [revisión de fotos de limpieza](/es/blog/cleaning-photos-visit-review). Terminar de limpiar y terminar de reparar responden a preguntas distintas; ninguna por sí sola decide toda la preparación para la llegada.
-
-Si no puedes revisar antes de la llegada acordada, informa al huésped de lo que sabes y coordina el siguiente paso. El [plan para una limpieza sin terminar](/es/blog/guest-arrives-before-cleaning) ayuda en esa conversación. No cierres la tarea solo porque se acabó el tiempo. [Abre RentTools](/es/onboard) para guardar una nota actual y asignar la siguiente revisión a alguien que la haya aceptado.
+Cuando se hayan ido todos, vuelve a hacer el recorrido. [Airbnb](https://www.airbnb.com/help/article/2895) pide un alto nivel de limpieza a la llegada. Si el lavabo sigue sin funcionar, avisa a los huéspedes antes de que lleguen, aunque el baño esté impecable.
