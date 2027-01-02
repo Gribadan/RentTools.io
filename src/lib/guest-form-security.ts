@@ -21,7 +21,7 @@ export async function findSubmissionByPublicToken(token: string) {
     include: {
       template: true,
       reservation: {
-        include: { property: { select: { id: true, name: true, feedToken: true } } },
+        include: { property: { select: { id: true, name: true, feedToken: true, checkInTime: true, checkOutTime: true } } },
       },
     },
   });
@@ -42,7 +42,7 @@ export async function findSubmissionByPublicToken(token: string) {
     include: {
       template: true,
       reservation: {
-        include: { property: { select: { id: true, name: true, feedToken: true } } },
+        include: { property: { select: { id: true, name: true, feedToken: true, checkInTime: true, checkOutTime: true } } },
       },
     },
   });

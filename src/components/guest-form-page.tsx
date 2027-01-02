@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { GuestFormPrivacyPanel } from "@/components/guest-form-filler";
+import { GuestFormPrivacyPanel } from "@/components/guest-form-privacy-panel";
 import {
   GUEST_FORM_LOCALES,
   GUEST_UI_COPY,
