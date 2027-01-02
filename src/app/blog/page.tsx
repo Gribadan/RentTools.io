@@ -329,7 +329,7 @@ export default async function BlogIndexPage({
   return (
     <div className="editorial min-h-screen bg-[var(--bg)] text-[var(--ink)]">
       {blogJsonLd && <JsonLd data={blogJsonLd} />}
-      <MarketingHeader sticky />
+      <MarketingHeader />
 
       <main className="mx-auto max-w-[1180px] px-4 sm:px-6">
         <Breadcrumbs

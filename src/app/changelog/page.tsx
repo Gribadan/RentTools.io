@@ -159,7 +159,7 @@ export default async function ChangelogPage() {
 
   return (
     <div className="editorial min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <MarketingHeader sticky />
+      <MarketingHeader />
 
       <main className="mx-auto max-w-[920px] px-4 sm:px-6">
         <Breadcrumbs

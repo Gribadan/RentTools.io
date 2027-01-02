@@ -31,7 +31,7 @@ export default async function AboutPage() {
   const [title, heading, intro, role, story, section, sync, costs, source] = copy[locale];
   return (
     <div className="editorial min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <MarketingHeader sticky />
+      <MarketingHeader />
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "AboutPage", name: title,
         url: SITE_URL + localizedAlternates("/about", locale).canonical, inLanguage: locale,

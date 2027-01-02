@@ -522,7 +522,7 @@ export default async function BlogPostPage({
       <JsonLd data={blogPostingJsonLd} />
       {faqJsonLd && <JsonLd data={faqJsonLd} />}
       <JsonLd data={breadcrumbJsonLd} />
-      <MarketingHeader sticky />
+      <MarketingHeader />
 
       {/* Single outer container shared by the hero, the article, and the TOC
           sidebar. The two-column grid inside lets the hero + article live
