@@ -1,8 +1,8 @@
 ---
 slug: smoke-alarm-chirping-turnover-handover
 locale: de
-title: "Rauchmelder piept beim Gästewechsel: Übergabe unterbrechen"
-excerpt: "Ein Rauchmelder piept während der Reinigung. Halten Sie die Beobachtung fest, beauftragen Sie eine Prüfung und beurteilen Sie die Anreisebereitschaft separat."
+title: "Der Rauchmelder piept kurz vor der Anreise. Was sage ich den Gästen?"
+excerpt: "Die Gäste kennen den Türcode schon. Wie Sie sie rechtzeitig erreichen und was Sie vor dem Check-in klären sollten, wenn der Rauchmelder plötzlich wieder still ist."
 status: published
 tags:
   - cleaning:Cleaning
@@ -12,42 +12,27 @@ ogImageWidth: 1600
 ogImageHeight: 900
 
 tldr: |
-  - Bei einem möglichen Notfall sofort handeln, statt eine Meldung aus der Ferne zu deuten.
-  - Für das offene Geräteproblem eine zuständige Person und einen Prüftermin vor Anreise festlegen.
-  - Reinigungsabschluss, Melderprüfung und Gästezugang getrennt entscheiden.
+  Bei Brandverdacht, Feueralarm oder einem Alarm des Kohlenmonoxidmelders sofort das Gebäude verlassen, sofern der Fluchtweg frei ist. Von einem sicheren Ort aus den Notruf wählen. Ist der Weg versperrt, sofort anrufen und den eigenen Standort nennen. Erst zurückkehren, wenn die Einsatzkräfte es erlauben.
 ---
 
-Stellen Sie sich vor, die Reinigungskraft meldet ein wiederholtes Piepen am Rauchmelder, kurz bevor sie fertig ist. Die Betten sind bezogen, die nächsten Gäste kommen noch am selben Tag. Die schnelle Bitte, nur das Geräusch abzustellen, könnte ein stilles Gerät und ein ungelöstes Sicherheitsproblem hinterlassen.
+Ruft Sie jemand aus der Wohnung an, bitten Sie die Person auf keinen Fall, für eine Tonaufnahme oder ein Foto des Melders länger zu bleiben. Aus einer kurzen Nachricht wie „Hier piept es“ lässt sich die Ursache nicht ableiten. Hinweise zum [Verhalten im Brandfall](https://www.usfa.fema.gov/gallery/pictographs/escape-planning.html) und zum [Alarm eines Kohlenmonoxidmelders](https://www.canada.ca/en/health-canada/services/publications/healthy-living/guidance-indoor-air-quality-professionals.html#a3.3.4).
 
-Eine brauchbare Übergabe hält fest, was beobachtet wurde, wer das Gerät prüft und wer über den weiteren Anreiseplan entscheidet. Eine abgeschlossene Reinigung beantwortet diese Fragen nicht.
+## Die Gäste haben den Türcode schon
 
-## Zuerst einen möglichen Notfall klären
+Angenommen, die Feuerwehr hat die Wohnung wieder freigegeben. Im Flur piept der Rauchmelder noch ab und zu. Bis zur Anreise bleibt eine Stunde. Der Techniker ist unterwegs.
 
-Bei Brandverdacht oder einem Feuer- beziehungsweise Kohlenmonoxidalarm das Gebäude verlassen und von einem sicheren Ort den örtlichen Notdienst verständigen. Notfallanweisungen befolgen; nicht im Reinigungschat auf den Gastgeber warten. Die [Sicherheitsrichtlinie von Airbnb](https://www.airbnb.com/help/article/2904) verweist bei Notfällen an örtliche Rettungsdienste und verlangt, dass vorhandene Melder funktionieren und regelmäßig geprüft werden.
+**Rufen Sie die Gäste an und bitten Sie sie, vorerst draußen zu bleiben.** Wer vor der Tür steht, sucht vielleicht nur die Nachricht von gestern mit dem Code und übersieht Ihre Warnung. Gibt jemand vor Ort die Schlüssel aus, informieren Sie diese Person ebenfalls.
 
-Wird ein gelegentliches Piepen gemeldet und kein Notfall festgestellt, gehen Sie nicht einfach von einer leeren Batterie aus. Klären Sie, welches Gerät in welchem Raum betroffen ist und was tatsächlich auffiel. Eine knappe Beschreibung der Tonfolge und sichtbarer Anzeigen hilft der zuständigen Person, das Problem zu finden. Informationen nur aus sicherer Position sammeln; eine Reinigungsanweisung darf niemanden zum Hochklettern oder Zerlegen eines Geräts auffordern.
+Schreiben Sie nach dem Anruf noch einmal über die Buchungsplattform. So könnte die Nachricht lauten.
 
-Die [Rauchmelderhinweise der US-Feuerbehörde USFA](https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/) verweisen auf die Pflegeanleitung des Herstellers, warnen vor dem Deaktivieren und sehen für die Installation fest verdrahteter Melder qualifizierte Elektrofachkräfte vor. Keine Batterie entnehmen und keinen Melder abklemmen, nur damit Ruhe herrscht.
+> Guten Tag, wir lassen gerade den Rauchmelder im Flur überprüfen. Bitte gehen Sie noch nicht in die Wohnung, auch wenn Sie den Türcode schon haben. Könnten Sie mir den Empfang kurz bestätigen? Ich melde mich bis 14:30 Uhr, auch wenn die Prüfung dann noch läuft.
 
-## Die Geräteprüfung unabhängig von der Reinigung vergeben
+Um 14:30 Uhr erwarten die Gäste eine Nachricht von Ihnen. Ob sie dann schon einziehen können, ist noch offen. Zeichnet sich eine Verspätung ab, wenden Sie sich an die Buchungsplattform und besprechen Sie mit den Gästen, wo sie unterkommen können.
 
-Lassen Sie eine fachkundige Person das konkrete Modell anhand seiner Anleitung und unter Beachtung geltender örtlicher Anforderungen prüfen. Vereinbaren Sie, wer kommt, wie der berechtigte Zugang erfolgt und wann der Gastgeber ein Ergebnis erhält. Ein geplanter Besuch ist noch keine erledigte Prüfung. Ist der übliche Gastgeber nicht erreichbar, benennen Sie mit dem [Kontaktplan für den Gästewechsel](/de/blog/host-unavailable-turnover-contact) die Person, die über die Anreise entscheidet.
+## Welcher Melder wurde geprüft?
 
-Bleiben Sie im Auftrag bei Fakten: Unterkunft, Raum, Position des Geräts, Beobachtungszeit in der Ortszeit der Unterkunft, gemeldetes Verhalten und nächste zuständige Person. Ersetzen Sie die Beobachtung nicht durch eine unbestätigte Diagnose wie „Batterie leer“. Bei geplanten Arbeiten hilft die [Übergabe für Reparaturbesuche](/de/blog/repair-visit-cleaning-handover), Zugang und Vorbereitung abzustimmen.
+In der Küche und vor dem Schlafzimmer hängen zwei baugleiche Rauchmelder. Der Techniker meldet, dass jetzt wieder Ruhe ist. Fragen Sie nach, welches Gerät er geprüft hat. War es das vor dem Schlafzimmer, wo das Piepen zu hören war? Was hat er gemacht und wie ist der Funktionstest nach Herstellerangaben ausgefallen?
 
-Reinigungseinträge in RentTools enthalten Datum, Status und Notizen. Halten Sie das tatsächliche Reinigungsergebnis für die passende Unterkunft und das passende Datum fest. Trennen Sie in den Notizen offene Reinigungsarbeiten vom ungelösten Melderproblem. Auch wenn die Reinigung abgeschlossen ist und ein sicherer Aufenthalt möglich ist, belegt das weder die Gerätefunktion noch die Freigabe für Gäste. Eine Notiz benachrichtigt keine Elektrofachkraft, prüft keinen Melder und beweist keine Aufgabenannahme. Holen Sie eine direkte Bestätigung über Ihren üblichen Kontaktweg ein.
+Je nach Modell lässt sich die Batterie wechseln oder sie ist fest eingebaut. Die [US-Brandschutzbehörde USFA](https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/) warnt davor, den Melder abzuschalten oder die Batterie herauszunehmen, um das Piepen zu beenden. Laut [Airbnb](https://www.airbnb.com/help/article/2904) müssen vorhandene Melder funktionieren und sollten regelmäßig getestet werden.
 
-## Den Vorgang vor der Zugangsbestätigung abschließen
-
-Prüfen Sie die Übergabe anhand dieser Punkte statt nur am verstummten Piepen:
-
-- Die zuständige Person hat das Gerät identifiziert und die Prüfung nach seiner Anleitung beschrieben.
-- Erforderliche Arbeiten sind abgeschlossen; Ergebnis und verbleibende Bedenken sind klar benannt.
-- Der Gastgeber hat Vorbereitung und möglichen Gästezugang gesondert beurteilt.
-- Gäste und Schlüsselübergabe haben den aktuellen vereinbarten Anreiseplan erhalten.
-
-Ruhe nach einem Besuch ist für sich kein Nachweis für einen funktionierenden Melder. Bleibt das Ergebnis unklar, lassen Sie die Freigabe offen und kontaktieren Sie die Buchungsplattform zur bevorstehenden Anreise, statt Zugang vor Abschluss der Prüfung zu versprechen. Eine Änderung zukünftiger Verfügbarkeit storniert oder verschiebt keine bestätigte Buchung.
-
-Ist eine vorübergehende Sperre nötig, nutzen Sie den [Leitfaden für Wartungssperren und Wiederöffnung](/de/blog/maintenance-calendar-hold-reopening) und prüfen Sie jeden Buchungskanal. Für die Kalenderöffnung und den Reinigungsabschluss sind jeweils eigene Nachweise nötig; beides löst ein Melderproblem nicht automatisch.
-
-Legen Sie vor dem nächsten Wechsel fest, wer Sicherheitsmeldungen empfängt und wer die Anreisebereitschaft bestätigt. [Richten Sie Ihre Unterkünfte in RentTools ein](/de/onboard), um Reinigungstermine und Übergabenotizen zu koordinieren, während die Geräteprüfung bei den zuständigen Personen bleibt.
+Sobald Sie sicher sind, dass der Melder funktioniert und die Wohnung sicher ist, geben Sie den Gästen ausdrücklich Bescheid, dass sie hineingehen können. Sonst warten sie womöglich noch vor der Tür.
