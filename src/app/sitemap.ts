@@ -107,8 +107,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/signup", changeFrequency: "monthly", priority: 0.8, localized: true },
     { path: "/login", changeFrequency: "monthly", priority: 0.6, localized: true },
     { path: "/about", changeFrequency: "yearly", priority: 0.6, localized: true },
-    { path: "/terms", changeFrequency: "yearly", priority: 0.3, localized: false },
-    { path: "/privacy", changeFrequency: "yearly", priority: 0.3, localized: false },
+    { path: "/changelog", changeFrequency: "weekly", priority: 0.5, localized: true },
+    { path: "/terms", changeFrequency: "yearly", priority: 0.3, localized: true },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.3, localized: true },
   ];
 
   const staticEntries: MetadataRoute.Sitemap = [];

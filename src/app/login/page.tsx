@@ -1,206 +1,141 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useI18n } from "@/lib/i18n/context";
-import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { GoogleOneTap } from "@/components/google-one-tap";
-import { MarketingHeader } from "@/components/marketing-header";
-import { AuthDivider, AuthError, AuthInput, AuthLabel, AuthSubmit } from "@/components/auth-form";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { Headline } from "@/components/site/accent";
+import { PasswordInput, retryAfter, safeNext, useCountdown, useShake } from "@/components/site/auth-fields";
+import { House } from "@/components/site/house";
+import { HousedPage } from "@/components/site/housed-page";
+import { AUTH_COPY } from "@/lib/i18n/auth-copy";
+import { useI18n } from "@/lib/i18n/context";
 
-// Only allow same-origin redirects (must start with "/" but not "//")
-function safeNext(raw: string | null): string {
-  if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
-  return raw;
-}
+type Problem = "emailEmpty" | "passwordEmpty" | "wrong" | "suspended" | "googleError" | "offline" | "serverError";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="editorial min-h-screen bg-[var(--bg)]" />}>
-      <LoginPageInner />
+    <Suspense fallback={<div className="editorial site housed" />}>
+      <LoginForm />
     </Suspense>
   );
 }
 
-function LoginPageInner() {
+function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const next = safeNext(searchParams.get("next"));
-  const { t } = useI18n();
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const carried = next === "/dashboard" ? undefined : next;
+  const { locale } = useI18n();
+  const t = AUTH_COPY[locale];
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [wait, startWait] = useCountdown();
+  const [shake, shakeNow] = useShake();
+  const [peeking, setPeeking] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [step, setStep] = useState<"form" | "sending" | "home">("form");
 
-  // Surface ?error=... from a failed Google callback redirect.
   useEffect(() => {
-    const errParam = searchParams.get("error");
-    if (!errParam) return;
-    if (errParam === "access_denied") return; // user cancelled, not a failure
-    if (errParam === "account_suspended") {
-      setError(t("login.failed"));
-      return;
-    }
-    setError(t("login.googleError"));
-  }, [searchParams, t]);
+    const code = params.get("error");
+    if (!code || code === "access_denied") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The address bar reports a failed Google sign-in once, on arrival.
+    setProblem(code === "account_suspended" ? "suspended" : "googleError");
+  }, [params]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  const fail = (reason: Problem) => {
+    setProblem(reason);
+    setStep("form");
+    shakeNow();
+  };
 
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (step !== "form" || wait) return;
+    if (!username.trim()) return fail("emailEmpty");
+    if (!password) return fail("passwordEmpty");
+    setProblem(null);
+    setStep("sending");
     try {
-      const res = await fetch("/api/auth/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
-
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || t("login.failed"));
-        return;
+      if (response.status === 429) {
+        startWait(retryAfter(response));
+        setStep("form");
+        return shakeNow();
       }
-
+      if (!response.ok) return fail(response.status === 403 ? "suspended" : response.status < 500 ? "wrong" : "serverError");
+      setStep("home");
       router.push(next);
       router.refresh();
     } catch {
-      setError(t("login.connectionError"));
-    } finally {
-      setLoading(false);
+      fail("offline");
     }
   };
 
+  const home = step === "home";
+  const tip = /[а-яё]/i.test(password) ? t.cyrillic : capsLock ? t.capsLock : "";
+  const message = problem && problem !== "wrong" ? { ...t, ...t.login }[problem] : "";
   return (
-    <div className="editorial min-h-screen flex flex-col">
-      <GoogleOneTap next={next !== "/dashboard" ? next : undefined} />
-
-      {/* ── Header ── matches the editorial header on / so the login
-          surface reads as the same site (RT-25.7). Coral pill + white
-          house silhouette + SMIL smoke puffs, identical to top-bar
-          and home so the brand mark stays consistent across pages. */}
-      <MarketingHeader softLocaleSwitch />
-
-      {/* ── Main ── */}
-      <main className="flex flex-1 items-center justify-center px-6 py-10 sm:py-14">
-        <div className="w-full max-w-[360px]">
-          <div className="mb-7 text-center">
-            {/* Larger version of the animated house mark above the
-                wordmark — RT-25.7. Same SMIL animation as the header /
-                top-bar; no entry shake. h-20 keeps it prominent
-                without overpowering the form below. */}
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-[var(--m-accent)] shadow-md shadow-[var(--m-accent)]/30">
-              <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden="true">
-                <g fill="white" stroke="white" strokeWidth="0.4" strokeLinejoin="round">
-                  <path d="M3.4 11.6 L12 4.5 L20.6 11.6 L19 11.6 L19 19.5 L5 19.5 L5 11.6 Z" />
-                  <rect x="15.6" y="6.2" width="1.7" height="3.4" rx="0.2" />
-                </g>
-                <g fill="var(--m-accent)">
-                  <rect x="10.6" y="14" width="2.8" height="5.5" rx="0.4" />
-                  <rect x="6.7" y="13" width="2.4" height="2.4" rx="0.3" />
-                  <rect x="14.9" y="13" width="2.4" height="2.4" rx="0.3" />
-                </g>
-                <g fill="white">
-                  <circle cx="16.45" cy="5.5" r="0.6" opacity="0">
-                    <animate attributeName="cy" values="5.5;3.2;1" dur="3s" repeatCount="indefinite" />
-                    <animate attributeName="cx" values="16.45;16.7;17.1" dur="3s" repeatCount="indefinite" />
-                    <animate attributeName="r" values="0.4;0.7;0.9" dur="3s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0;0.85;0" dur="3s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="16.45" cy="5.5" r="0.6" opacity="0">
-                    <animate attributeName="cy" values="5.5;3.2;1" dur="3s" begin="1s" repeatCount="indefinite" />
-                    <animate attributeName="cx" values="16.45;16.2;15.9" dur="3s" begin="1s" repeatCount="indefinite" />
-                    <animate attributeName="r" values="0.4;0.7;0.9" dur="3s" begin="1s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0;0.7;0" dur="3s" begin="1s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="16.45" cy="5.5" r="0.6" opacity="0">
-                    <animate attributeName="cy" values="5.5;3.2;1" dur="3s" begin="2s" repeatCount="indefinite" />
-                    <animate attributeName="cx" values="16.45;16.6;17" dur="3s" begin="2s" repeatCount="indefinite" />
-                    <animate attributeName="r" values="0.4;0.7;0.9" dur="3s" begin="2s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0;0.6;0" dur="3s" begin="2s" repeatCount="indefinite" />
-                  </circle>
-                </g>
-              </svg>
-            </div>
-            <h1 className="display text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]">
-              {t("login.title")}
-            </h1>
-            <p className="mt-2 text-[14px] text-[var(--ink-3)]">{t("login.subtitle")}</p>
+    <HousedPage softLocaleSwitch className={home ? "arrived" : ""}>
+      <GoogleOneTap next={carried} />
+      <House state={`walls roofed smoking${username.trim() || home ? " lit" : ""}${typing && !peeking && !home ? " shut" : ""}`}>
+        <form className={`body ${shake}${problem ? " bad" : ""}`} onSubmit={submit} noValidate>
+          <h1><Headline text={t.login.title} /></h1>
+          <p className="sub">{next.startsWith("/invite/") ? t.login.subInvite : t.login.sub}</p>
+          <GoogleSignInButton next={carried} label={t.login.google} divider={t.or} />
+          <div className="lab"><label htmlFor="username">{t.email}</label></div>
+          <div className="fld">
+            {/* text, not email: accounts made before the email switch sign in with a username */}
+            <input
+              id="username"
+              type="text"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="you@example.com"
+              value={username}
+              onChange={(event) => { setUsername(event.target.value); setProblem(null); }}
+            />
           </div>
-
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-7">
-            <div className="mb-4 space-y-3">
-              <GoogleSignInButton
-                next={next !== "/dashboard" ? next : undefined}
-                label={t("login.continueWithGoogle")}
-              />
-              <AuthDivider label={t("login.or")} />
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <AuthLabel htmlFor="username">{t("login.email")}</AuthLabel>
-                <AuthInput
-                  id="username"
-                  // type="text" (not "email") so existing username-only
-                  // accounts created before the email-identity switch
-                  // can still sign in; inputMode hints the email keyboard.
-                  type="text"
-                  inputMode="email"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={t("login.emailPlaceholder")}
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <AuthLabel htmlFor="password">{t("login.password")}</AuthLabel>
-                  <Link
-                    href="/reset-password"
-                    className="text-[12px] text-[var(--ink-3)] underline-offset-2 hover:text-[var(--ink)] hover:underline"
-                  >
-                    {t("login.forgotPassword")}
-                  </Link>
-                </div>
-                <AuthInput
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t("login.passwordPlaceholder")}
-                  required
-                />
-              </div>
-
-              {error && <AuthError message={error} />}
-
-              <AuthSubmit loading={loading}>
-                {loading ? t("login.signingIn") : t("login.signIn")}
-              </AuthSubmit>
-            </form>
+          <div className="lab">
+            <label htmlFor="password">{t.password}</label>
+            <Link href="/reset-password">{t.login.forgot}</Link>
           </div>
-
-          <p className="mt-5 text-center text-[13px] text-[var(--ink-3)]">
-            {t("login.noAccount")}{" "}
-            <Link
-              href={next !== "/dashboard" ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
-              // nofollow only when the link carries ?next= — those are
-              // the infinite-variant URLs we don't want crawlers queuing.
-              // Plain /signup is indexable; let Google follow it freely.
-              rel={next !== "/dashboard" ? "nofollow" : undefined}
-              className="text-[var(--ink)] underline-offset-2 hover:underline"
-            >
-              {t("login.signUpLink")}
-            </Link>
-          </p>
-        </div>
-      </main>
-    </div>
+          <PasswordInput
+            t={t}
+            id="password"
+            autoComplete="current-password"
+            placeholder={t.login.passwordPlaceholder}
+            value={password}
+            onPeek={setPeeking}
+            onChange={(event) => { setPassword(event.target.value); setProblem(null); }}
+            onFocus={() => setTyping(true)}
+            onBlur={() => { setTyping(false); setCapsLock(false); }}
+            onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
+          />
+          {tip && <p className="msg" role="status">{tip}</p>}
+          {wait && <p className="msg er" role="alert">{t.wait(wait)}</p>}
+          {message && <p className="msg er" role="alert">{message}</p>}
+          {problem === "wrong" && (
+            <p className="msg er" role="alert">{t.login.wrong[0]}<Link href="/reset-password">{t.login.wrong[1]}</Link>{t.login.wrong[2]}</p>
+          )}
+          <button className="btn pri" type="submit" aria-busy={home}><span className="tx">{home ? t.login.busy : t.login.submit}</span></button>
+        </form>
+      </House>
+      <div className="join">
+        <span>
+          <span className="tx">{t.login.ask}</span>
+          {/* nofollow only with ?next=: those are endless variants of one page */}
+          <Link href={carried ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} rel={carried ? "nofollow" : undefined}><span className="tx">{t.login.link}</span></Link>
+        </span>
+      </div>
+    </HousedPage>
   );
 }

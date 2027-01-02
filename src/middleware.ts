@@ -36,14 +36,7 @@ const LOCALE_PREFIXES = SUPPORTED_LOCALES.filter((l) => l !== DEFAULT_LOCALE); /
 // API / token-gated routes (g, invite) stay language-agnostic — the
 // dashboard already runs through the client-side useI18n hook and
 // doesn't need URL-distinct versions for SEO.
-//
-// /privacy and /terms are deliberately EN-only: legal copy needs
-// professional review per locale, and serving the same English text
-// from /ru/privacy as from /privacy is a duplicate-content signal to
-// Google. Keeping them off the prefix list means /ru/privacy redirects
-// to /privacy, which matches the user's intent (read the legal terms)
-// without lying about translation status.
-const LOCALIZABLE_PATHS = ["/", "/about", "/onboard", "/blog", "/login", "/signup", "/reset-password"];
+const LOCALIZABLE_PATHS = ["/", "/about", "/onboard", "/blog", "/changelog", "/terms", "/privacy", "/login", "/signup", "/reset-password"];
 
 function detectLocaleFromPath(pathname: string): { locale: string; rest: string } | null {
   for (const loc of LOCALE_PREFIXES) {
@@ -57,9 +50,9 @@ function isLocalizable(rest: string): boolean {
   // Each entry in LOCALIZABLE_PATHS matches either the exact path or
   // any sub-path under it. The "/" entry matches ONLY the exact home
   // path — not every path that starts with "/" (which is every path).
-  // Without this guard, /ru/privacy would pass the "starts with /"
-  // check and end up rewritten to /privacy with x-locale=ru, when it
-  // should be 308-redirected to /privacy (privacy is EN-only).
+  // Without this guard, /ru/dashboard would pass the "starts with /"
+  // check and end up rewritten to /dashboard with x-locale=ru, when it
+  // should be 308-redirected to /dashboard (the app has no language URLs).
   return LOCALIZABLE_PATHS.some((p) => {
     if (p === "/") return rest === "/";
     return rest === p || rest.startsWith(`${p}/`);

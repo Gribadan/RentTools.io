@@ -1,274 +1,166 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Headline } from "@/components/site/accent";
+import { House } from "@/components/site/house";
+import { HousedPage } from "@/components/site/housed-page";
 import { useI18n } from "@/lib/i18n/context";
-import type { Locale } from "@/lib/i18n/translations";
-import { LocaleSwitcher } from "@/components/locale-switcher";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { AuthSubmit } from "@/components/auth-form";
+import { useSession } from "@/lib/session-context";
+import { INVITE_COPY, type Ability, type Outcome } from "./copy";
 
-type InviteStatus =
-  | { status: "loading" }
-  | { status: "valid"; propertyId: number; propertyName: string; invitedBy: string; expiresAt: string }
-  | { status: "already_accepted"; propertyId: number; propertyName: string; invitedBy: string }
-  | { status: "not_found" }
-  | { status: "revoked" }
-  | { status: "expired" }
-  | { status: "used" }
-  | { status: "error"; message: string };
+const API = "/api/property-manager-invites/accept";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ABILITIES: [Ability, string][] = [["calendar", "a"], ["bookings", "b"], ["sync", "v"], ["cleaning", "w"]];
 
-interface CopyShape {
-  loading: string;
-  inviteHeading: string;
-  invitingYou: string;
-  scopeBlurb: string;
-  accepting: string;
-  accept: string;
-  decline: string;
-  alreadyAccepted: string;
-  openApp: string;
-  notFound: string;
-  revoked: string;
-  expired: string;
-  used: string;
+interface Invite {
+  propertyId: number;
+  propertyName: string;
+  invitedBy: string;
+  expiresAt: string;
 }
 
-const COPY: Record<Locale, CopyShape> = {
-  en: {
-    loading: "Loading invite…",
-    inviteHeading: "Property invitation",
-    invitingYou: "is inviting you to manage",
-    scopeBlurb: "You will get full management access — calendar, reservations, sync, cleanings. You cannot delete the property or manage other managers.",
-    accepting: "Accepting…",
-    accept: "Accept invitation",
-    decline: "Decline",
-    alreadyAccepted: "You already accepted this invitation.",
-    openApp: "Open app",
-    notFound: "Invitation not found.",
-    revoked: "This invitation was revoked.",
-    expired: "This invitation has expired.",
-    used: "This invitation was already used by someone else.",
-  },
-  ru: {
-    loading: "Загрузка приглашения…",
-    inviteHeading: "Приглашение в управление",
-    invitingYou: "приглашает вас управлять объектом",
-    scopeBlurb: "Вы получите доступ к календарю, бронированиям, синхронизации и уборке. Вы не сможете удалить объект или управлять другими менеджерами.",
-    accepting: "Принимаем…",
-    accept: "Принять приглашение",
-    decline: "Отказаться",
-    alreadyAccepted: "Вы уже приняли это приглашение.",
-    openApp: "Открыть приложение",
-    notFound: "Приглашение не найдено.",
-    revoked: "Приглашение было отменено владельцем.",
-    expired: "Срок действия приглашения истёк.",
-    used: "Приглашение уже использовано другим пользователем.",
-  },
-  de: {
-    loading: "Einladung wird geladen…",
-    inviteHeading: "Objekt-Einladung",
-    invitingYou: "lädt Sie ein, dieses Objekt zu verwalten:",
-    scopeBlurb: "Sie erhalten vollen Verwaltungszugriff — Kalender, Buchungen, Sync, Reinigungen. Sie können das Objekt weder löschen noch andere Manager verwalten.",
-    accepting: "Wird angenommen…",
-    accept: "Einladung annehmen",
-    decline: "Ablehnen",
-    alreadyAccepted: "Sie haben diese Einladung bereits angenommen.",
-    openApp: "App öffnen",
-    notFound: "Einladung nicht gefunden.",
-    revoked: "Diese Einladung wurde widerrufen.",
-    expired: "Diese Einladung ist abgelaufen.",
-    used: "Diese Einladung wurde bereits von jemand anderem verwendet.",
-  },
-  fr: {
-    loading: "Chargement de l'invitation…",
-    inviteHeading: "Invitation de gestion",
-    invitingYou: "vous invite à gérer",
-    scopeBlurb: "Vous obtiendrez un accès complet à la gestion — calendrier, réservations, sync, ménages. Vous ne pourrez pas supprimer le logement ni gérer les autres gestionnaires.",
-    accepting: "Acceptation…",
-    accept: "Accepter l'invitation",
-    decline: "Refuser",
-    alreadyAccepted: "Vous avez déjà accepté cette invitation.",
-    openApp: "Ouvrir l'app",
-    notFound: "Invitation introuvable.",
-    revoked: "Cette invitation a été révoquée.",
-    expired: "Cette invitation a expiré.",
-    used: "Cette invitation a déjà été utilisée par quelqu'un d'autre.",
-  },
-  es: {
-    loading: "Cargando invitación…",
-    inviteHeading: "Invitación de gestión",
-    invitingYou: "le invita a gestionar",
-    scopeBlurb: "Tendrá acceso completo de gestión: calendario, reservas, sync, limpieza. No podrá eliminar el alojamiento ni gestionar a otros gestores.",
-    accepting: "Aceptando…",
-    accept: "Aceptar invitación",
-    decline: "Rechazar",
-    alreadyAccepted: "Ya ha aceptado esta invitación.",
-    openApp: "Abrir la app",
-    notFound: "Invitación no encontrada.",
-    revoked: "Esta invitación se ha revocado.",
-    expired: "Esta invitación ha caducado.",
-    used: "Esta invitación ya ha sido usada por otra persona.",
-  },
+type Preview = ({ status: "valid" | "already_accepted" | "own" } & Invite) | { status: "not_found" | "revoked" | "expired" | "used" };
+type View = "loading" | "offer" | Outcome;
+
+const VIEWS: Record<Preview["status"], View> = {
+  valid: "offer", already_accepted: "already", own: "own", not_found: "lost", revoked: "revoked", expired: "expired", used: "used",
 };
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const router = useRouter();
+  const session = useSession();
   const { locale } = useI18n();
-  const t = COPY[locale];
-  const [state, setState] = useState<InviteStatus>({ status: "loading" });
+  const t = INVITE_COPY[locale];
+  const [view, setView] = useState<View>("loading");
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [daysLeft, setDaysLeft] = useState(0);
+  const [picked, setPicked] = useState<Ability | null>(null);
   const [accepting, setAccepting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const signInUrl = `/login?next=${encodeURIComponent(`/invite/${token}`)}`;
+
+  const open = useCallback(async () => {
+    try {
+      const response = await fetch(`${API}?token=${encodeURIComponent(token)}`);
+      if (response.status === 401) return window.location.replace(signInUrl);
+      if (!response.ok) return setView("broken");
+      const preview = (await response.json()) as Preview;
+      if ("propertyId" in preview) {
+        setInvite(preview);
+        setDaysLeft(Math.max(1, Math.ceil((Date.parse(preview.expiresAt) - Date.now()) / DAY_MS)));
+      }
+      setView(VIEWS[preview.status] ?? "broken");
+    } catch {
+      setView("broken");
+    }
+  }, [token, signInUrl]);
 
   useEffect(() => {
-    fetch(`/api/property-manager-invites/accept?token=${encodeURIComponent(token)}`)
-      .then(async (r) => {
-        if (r.status === 401) {
-          // not logged in — redirect to login with return path
-          router.replace(`/login?next=${encodeURIComponent(`/invite/${token}`)}`);
-          return null;
-        }
-        if (!r.ok) {
-          const data = await r.json().catch(() => ({}));
-          setState({ status: "error", message: data.error || `HTTP ${r.status}` });
-          return null;
-        }
-        return r.json();
-      })
-      .then((data) => {
-        if (!data) return;
-        setState(data);
-      })
-      .catch((e) => {
-        setState({ status: "error", message: e?.message || "Network error" });
-      });
-  }, [token, router]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The invitation is only known to the server; state changes after the answer.
+    void open();
+  }, [open]);
 
-  const handleAccept = async () => {
+  const accept = async () => {
+    if (accepting) return;
     setAccepting(true);
+    setFailed(false);
     try {
-      const res = await fetch("/api/property-manager-invites/accept", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setState({ status: "error", message: data.error || `HTTP ${res.status}` });
-        return;
-      }
-      // Success — redirect to dashboard
-      router.replace("/dashboard");
-    } catch (e) {
-      setState({ status: "error", message: e instanceof Error ? e.message : "Network error" });
+      const response = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      if (response.ok) setView("done");
+      else if (response.status === 401) window.location.replace(signInUrl);
+      // the invitation changed while it was on screen: ask the server what happened to it
+      else if (response.status < 500) await open();
+      else setFailed(true);
+    } catch {
+      setFailed(true);
     } finally {
       setAccepting(false);
     }
   };
 
-  return (
-    <div className="editorial min-h-screen flex flex-col">
-      {/* ── Header ── */}
-      <header className="border-b border-[var(--line)]">
-        <div className="mx-auto flex max-w-[920px] items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--ink)] text-[var(--bg)] transition-transform group-hover:rotate-6">
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 12l9-9 9 9" />
-                <path d="M5 10v10a1 1 0 0 0 1 1h4v-7h4v7h4a1 1 0 0 0 1-1V10" />
-              </svg>
-            </div>
-            <span className="display text-[17px] font-semibold tracking-tight text-[var(--ink)]">RentTools</span>
-          </Link>
-          <nav className="flex items-center gap-1 sm:gap-2">
-            <ThemeToggle />
-            <LocaleSwitcher />
-          </nav>
-        </div>
-      </header>
+  const switchAccount = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    // a full load, because the session of the page belongs to the previous account
+    window.location.replace(signInUrl);
+  };
 
-      {/* ── Main ── */}
-      <main className="flex flex-1 items-center justify-center px-6 py-10 sm:py-14">
-        <div className="w-full max-w-[440px] rounded-xl border border-[var(--line)] bg-[var(--bg-2)] p-6 sm:p-7 space-y-4">
-          {state.status === "loading" && (
-            <p className="text-center text-[14px] text-[var(--ink-3)]">
-              {t.loading}
-            </p>
-          )}
-
-          {state.status === "valid" && (
-            <>
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--m-accent-soft)]">
-                <svg className="h-7 w-7 text-[var(--m-accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-1.25 0-2.446-.236-3.546-.668A11.97 11.97 0 0112 21c-2.305 0-4.408-.867-6-2.292M15 19.128A9.38 9.38 0 0015.75 18c0-3.183-.86-6.165-2.36-8.737M2.25 12C2.25 6.477 6.477 2.25 12 2.25S21.75 6.477 21.75 12s-4.227 9.75-9.75 9.75S2.25 17.523 2.25 12z" />
-                </svg>
-              </div>
-              <div className="text-center space-y-1.5">
-                <h1 className="display text-[20px] font-semibold tracking-tight text-[var(--ink)]">
-                  {t.inviteHeading}
-                </h1>
-                <p className="text-[14px] text-[var(--ink-2)]">
-                  <span className="font-medium text-[var(--ink)]">{state.invitedBy}</span>{" "}
-                  {t.invitingYou}{" "}
-                  <span className="font-medium text-[var(--ink)]">{state.propertyName}</span>.
-                </p>
-                <p className="text-[12px] text-[var(--ink-3)]">
-                  {t.scopeBlurb}
-                </p>
-              </div>
-              <AuthSubmit type="button" loading={accepting} onClick={handleAccept}>
-                {accepting ? t.accepting : t.accept}
-              </AuthSubmit>
-              <button
-                type="button"
-                onClick={() => router.replace("/dashboard")}
-                className="h-11 w-full rounded-md border border-[var(--line-2)] bg-[var(--bg)] text-[14px] text-[var(--ink-2)] transition-colors hover:bg-[var(--bg-3)] hover:text-[var(--ink)]"
-              >
-                {t.decline}
-              </button>
-            </>
-          )}
-
-          {state.status === "already_accepted" && (
-            <>
-              <p className="text-center text-[14px] text-[var(--ink-2)]">
-                {t.alreadyAccepted}
-              </p>
-              <AuthSubmit type="button" onClick={() => router.replace("/dashboard")}>
-                {t.openApp}
-              </AuthSubmit>
-            </>
-          )}
-
-          {(state.status === "not_found" || state.status === "revoked" || state.status === "expired" || state.status === "used") && (
-            <>
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--m-accent-soft)]">
-                <svg className="h-7 w-7 text-[var(--m-accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                </svg>
-              </div>
-              <p className="text-center text-[14px] text-[var(--ink)]">
-                {state.status === "not_found" && t.notFound}
-                {state.status === "revoked" && t.revoked}
-                {state.status === "expired" && t.expired}
-                {state.status === "used" && t.used}
-              </p>
-              <button
-                type="button"
-                onClick={() => router.replace("/dashboard")}
-                className="h-11 w-full rounded-md border border-[var(--line-2)] bg-[var(--bg)] text-[14px] text-[var(--ink-2)] transition-colors hover:bg-[var(--bg-3)] hover:text-[var(--ink)]"
-              >
-                {t.openApp}
-              </button>
-            </>
-          )}
-
-          {state.status === "error" && (
-            <p className="text-center text-[14px] text-[var(--m-accent)]">{state.message}</p>
-          )}
-        </div>
-      </main>
-    </div>
+  const welcome = view === "offer" || view === "done" || view === "already" || view === "own";
+  const together = accepting || view === "done" || view === "already";
+  const people = (
+    <>
+      {["m1", "m2"].map((name) => (
+        <g key={name} className={name}><circle cy="-7" r="8.5" /><path d="M-16 24v-4a16 15 0 0 1 32 0v4z" /></g>
+      ))}
+      <path className="cur l" d="M220 60h31v64h-31z" />
+      <path className="cur r" d="M249 60h31v64h-31z" />
+    </>
   );
+  return (
+    <HousedPage softLocaleSwitch>
+      <House window={people} state={`walls roofed guests${welcome ? " smoking lit" : " out"}${together ? " both" : ""}`}>
+        {view === "loading" && (
+          <div className="body ld">
+            <h1>{t.loading}</h1>
+            <div className="sk" aria-hidden="true"><i /><i /><i /><i /></div>
+            <p className="sub" role="status">{t.loadingText}</p>
+          </div>
+        )}
+        {view === "offer" && invite && (
+          <div className="body">
+            <h1><Headline text={t.title} /></h1>
+            <p className="sub"><b>{invite.invitedBy}</b> {t.invites} <b>{invite.propertyName}</b>.</p>
+            <p className="cap1">{t.can}</p>
+            <div className="can" role="group" aria-label={t.can}>
+              {ABILITIES.map(([ability, colour]) => (
+                <button key={ability} type="button" className={colour} aria-pressed={picked === ability} onClick={() => setPicked(picked === ability ? null : ability)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+                  <span className="tx">{t.abilities[ability][0]}</span>
+                </button>
+              ))}
+            </div>
+            <p className="no" role="status">{picked ? t.abilities[picked][1] : t.ownerOnly}</p>
+            {failed && <p className="msg er" role="alert">{t.failed}</p>}
+            <button type="button" className="btn pri" aria-busy={accepting} onClick={accept}><span className="tx">{accepting ? t.accepting : t.accept}</span></button>
+            <Link className="goo" href="/dashboard"><span className="tx">{t.later}</span></Link>
+            <p className="re">{t.daysLeft(daysLeft)}</p>
+          </div>
+        )}
+        {view !== "loading" && view !== "offer" && (
+          <div className="body cz">
+            <h1><Headline text={t.outcomes[view].title} /></h1>
+            <p className="sub" role="status">{t.outcomes[view].text(invite?.propertyName ?? "")}</p>
+            {t.outcomes[view].hint && <p className="hint">{t.outcomes[view].hint}</p>}
+            {view === "own" && <CopyLink label={t.copyLink} done={t.copied} />}
+            {view === "broken" && <button type="button" className="btn pri" onClick={() => { setView("loading"); void open(); }}><span className="tx">{t.retry}</span></button>}
+            {view === "done" || view === "already" ? (
+              <Link className="btn pri" autoFocus href={`/dashboard?property=${invite?.propertyId}`}><span className="tx">{t.openProperty}</span></Link>
+            ) : (
+              <Link className="goo" href="/dashboard"><span className="tx">{t.openPanel}</span></Link>
+            )}
+          </div>
+        )}
+      </House>
+      <div className={`join${view === "loading" || !session ? " off" : ""}`}>
+        <span>
+          <span className="tx who"><span className="wd">{t.signedInAs} </span>{session?.username}</span>
+          <button type="button" onClick={switchAccount}><span className="tx">{t.switchAccount}</span></button>
+        </span>
+      </div>
+    </HousedPage>
+  );
+}
+
+function CopyLink({ label, done }: { label: string; done: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Without clipboard access the address bar still has the link.
+    }
+  };
+  return <button type="button" className="btn pri" onClick={copy}><span className="tx">{copied ? done : label}</span></button>;
 }

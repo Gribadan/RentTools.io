@@ -58,9 +58,11 @@ export async function createEmailCode(params: {
   return code;
 }
 
+export type EmailCodeIssue = "expired" | "attempts" | "wrong";
+
 export type VerifyEmailCodeResult =
   | { ok: true; id: number; passwordHash: string | null; userId: number | null }
-  | { ok: false; error: string };
+  | { ok: false; error: string; reason: EmailCodeIssue };
 
 /**
  * Check a submitted code against the latest active row. A wrong guess
@@ -79,15 +81,15 @@ export async function verifyEmailCode(params: {
     orderBy: { id: "desc" },
   });
   if (!record) {
-    return { ok: false, error: "No active code — request a new one." };
+    return { ok: false, error: "No active code — request a new one.", reason: "expired" };
   }
   if (record.expiresAt.getTime() < Date.now()) {
     await prisma.emailCode.delete({ where: { id: record.id } });
-    return { ok: false, error: "This code has expired — request a new one." };
+    return { ok: false, error: "This code has expired — request a new one.", reason: "expired" };
   }
   if (record.attempts >= MAX_ATTEMPTS) {
     await prisma.emailCode.delete({ where: { id: record.id } });
-    return { ok: false, error: "Too many wrong attempts — request a new code." };
+    return { ok: false, error: "Too many wrong attempts — request a new code.", reason: "attempts" };
   }
   const match = await verifyPassword(params.code, record.codeHash);
   if (!match) {
@@ -95,7 +97,7 @@ export async function verifyEmailCode(params: {
       where: { id: record.id },
       data: { attempts: { increment: 1 } },
     });
-    return { ok: false, error: "Incorrect code — please try again." };
+    return { ok: false, error: "Incorrect code — please try again.", reason: "wrong" };
   }
   return {
     ok: true,

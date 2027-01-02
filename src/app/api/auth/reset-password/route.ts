@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
     const result = await verifyEmailCode({ purpose: "reset", email, code });
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      return NextResponse.json({ error: result.error, reason: result.reason }, { status: 400 });
     }
     if (!result.userId) {
       return NextResponse.json(
