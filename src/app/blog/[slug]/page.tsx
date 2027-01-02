@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { extractToc, readingMinutes, renderMarkdown, stripLeadingH1 } from "@/lib/markdown";
 import { getSession } from "@/lib/auth";
 import { applySeoOverrides } from "@/lib/seo";
+import { commenterName, publicUsername } from "@/lib/public-name";
 import { getLocale } from "@/lib/i18n/server";
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, localePath } from "@/lib/i18n/alternates";
 import { toOgLocale } from "@/lib/i18n/locale-tags";
@@ -298,6 +299,7 @@ export async function generateMetadata({
         ...(post.ogImageHeight ? { height: post.ogImageHeight } : {}),
       }
     : null;
+  const authorName = publicUsername(post.author?.username);
   const base: Metadata = {
     title: post.title,
     description: post.excerpt,
@@ -310,7 +312,7 @@ export async function generateMetadata({
     robots: untranslated
       ? { index: false, follow: true, googleBot: { index: false, follow: true } }
       : undefined,
-    authors: post.author?.username ? [{ name: post.author.username }] : undefined,
+    authors: authorName ? [{ name: authorName }] : undefined,
     openGraph: {
       type: "article",
       title: `${post.title} · RentTools`,
@@ -320,7 +322,7 @@ export async function generateMetadata({
       locale: toOgLocale(post.locale as Locale),
       publishedTime: post.publishedAt?.toISOString(),
       modifiedTime: post.updatedAt?.toISOString() ?? post.publishedAt?.toISOString(),
-      authors: post.author?.username ? [post.author.username] : undefined,
+      authors: authorName ? [authorName] : undefined,
       tags,
       images: ogImage ? [ogImage] : undefined,
     },
@@ -413,10 +415,12 @@ export default async function BlogPostPage({
     body: c.body,
     status: c.status as BlogCommentItem["status"],
     createdAt: c.createdAt.toISOString(),
-    username: c.user?.username ?? "deleted user",
+    // Only moderators need to know who exactly wrote it.
+    username: (isSuperadmin && c.user?.username) || commenterName(c.user?.username, locale),
   }));
 
-  const authorInitial = (post.author?.username ?? "R").slice(0, 1).toUpperCase();
+  const authorName = publicUsername(post.author?.username);
+  const authorInitial = (authorName ?? "R").slice(0, 1).toUpperCase();
 
   // Article schema — enriched with image dimensions, articleSection,
   // wordCount, structured comment[] (Schema.org Comment) and a comment
@@ -444,7 +448,7 @@ export default async function BlogPostPage({
     image: imageNode,
     author: {
       "@type": "Person",
-      name: post.author?.username ?? "RentTools",
+      name: authorName ?? "RentTools",
       url: `${SITE_URL}/blog`,
     },
     publisher: {
@@ -468,7 +472,7 @@ export default async function BlogPostPage({
           dateCreated: c.createdAt.toISOString(),
           author: {
             "@type": "Person",
-            name: c.user?.username ?? "deleted user",
+            name: commenterName(c.user?.username, locale),
           },
         }))
       : undefined,
@@ -600,12 +604,12 @@ export default async function BlogPostPage({
                   </p>
                 )}
                 <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--ink-3)]">
-                  {post.author?.username && (
+                  {authorName && (
                     <span className="inline-flex items-center gap-2">
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[var(--m-accent)] to-[var(--m-accent-2)] text-[11px] font-semibold text-white">
                         {authorInitial}
                       </span>
-                      <span className="text-[var(--ink-2)]">{post.author.username}</span>
+                      <span className="text-[var(--ink-2)]">{authorName}</span>
                     </span>
                   )}
                   {post.publishedAt && (
