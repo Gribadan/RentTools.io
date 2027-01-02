@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS base
-RUN apk add --no-cache ca-certificates openssl sqlite
+# The Alpine runtime crashed with SIGSEGV during calendar syncs in production.
+FROM node:22-bookworm-slim AS base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates openssl sqlite3 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 FROM base AS build
@@ -41,8 +44,8 @@ RUN cp /app/package-lock.json . && node -e 'const pkg = require("/app/package.js
 # Only SQLite is used by the app and the migration runner. Drop the
 # other databases' WebAssembly compilers from both dependency trees.
 RUN for dir in /migration/node_modules /app/.next/standalone/node_modules; do \
-      # Alpine uses the musl variants of these native packages.
-      rm -rf "$dir"/@img/sharp-linux-* "$dir"/@img/sharp-libvips-linux-* "$dir"/@libsql/linux-*-gnu; \
+      # Debian uses the glibc variants of these native packages.
+      rm -rf "$dir"/@img/sharp-linuxmusl-* "$dir"/@img/sharp-libvips-linuxmusl-* "$dir"/@libsql/linux-*-musl; \
       for db in cockroachdb mysql postgresql sqlserver; do \
         rm -f "$dir"/@prisma/client/runtime/query_compiler_*."$db".wasm-base64.*; \
       done; \
