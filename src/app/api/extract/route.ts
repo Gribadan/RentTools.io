@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getGeminiModel, PASSPORT_PROMPT } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { canManageProperty } from "@/lib/ownership";
 import { getSetting } from "@/lib/site-settings";
 import {
   sanitizeText,
@@ -87,9 +88,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "reservationId is required" }, { status: 400 });
     }
 
+    const resId = parseInt(reservationId);
+    const reservation = Number.isNaN(resId)
+      ? null
+      : await prisma.reservation.findUnique({ where: { id: resId }, select: { propertyId: true } });
+    if (!reservation || !(await canManageProperty(reservation.propertyId, session.userId, session.role))) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
     fileCount = files.length;
     const model = await getGeminiModel();
-    const resId = parseInt(reservationId);
     const savedItems: unknown[] = [];
 
     for (const file of files) {
