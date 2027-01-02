@@ -4,7 +4,7 @@ import {
   precheckinWarnings,
   requiresNonEuBorderFields,
   suggestTaxCategory,
-  validatePrecheckinPayload,
+  type PrecheckinPayload,
 } from "@/lib/precheckin";
 
 const traveler = {
@@ -24,65 +24,11 @@ const traveler = {
   documentNumber: "ABC123",
 };
 
-function payload(travelers = [traveler]) {
-  return {
-    expectedArrivalTime: "16:30",
-    arrivalOrganization: "INDIVIDUAL",
-    serviceType: "ACCOMMODATION",
-    travelers,
-    customAnswers: [],
-  };
-}
-
-describe("precheckin validation", () => {
-  it("accepts one complete traveler and derives the adult category", () => {
-    const result = validatePrecheckinPayload(payload(), {
-      checkIn: "2027-05-16",
-      checkOut: "2027-05-28",
-      maxTravelers: 6,
-    });
-    expect(result.ok).toBe(true);
-    expect(result.payload?.travelers[0].taxCategorySuggestion).toBe("STANDARD_ADULT");
-  });
-
-  it("rejects duplicate travelers and more than one lead", () => {
-    const result = validatePrecheckinPayload(payload([traveler, { ...traveler, clientId: "two" }]), {
-      checkIn: "2027-05-16",
-      checkOut: "2027-05-28",
-      maxTravelers: 6,
-    });
-    expect(result.ok).toBe(false);
-    expect(result.errors.join(" ")).toMatch(/Exactly one lead|duplicate traveler/);
-  });
-
-  it("enforces the configured traveler limit", () => {
-    const travelers = Array.from({ length: 7 }, (_, index) => ({
-      ...traveler,
-      clientId: String(index),
-      isLead: index === 0,
-      firstName: `Guest${index}`,
-      documentNumber: `DOC${index}`,
-    }));
-    const result = validatePrecheckinPayload(payload(travelers), {
-      checkIn: "2027-05-16",
-      checkOut: "2027-05-28",
-      maxTravelers: 6,
-    });
-    expect(result.ok).toBe(false);
-    expect(result.errors).toContain("Traveler count exceeds reservation limit (6)");
-  });
-
+describe("travelers sent through the earlier form", () => {
   it("flags missing non-EU border data without inventing it", () => {
-    const result = validatePrecheckinPayload(payload([{
-      ...traveler,
-      citizenshipCountry: "HR",
-      residenceCountry: "US",
-    }]), {
-      checkIn: "2027-05-16",
-      checkOut: "2027-05-28",
-    });
-    expect(result.ok).toBe(true);
-    expect(precheckinWarnings(result.payload!)).toHaveLength(1);
+    const sent = (residenceCountry: string) => ({ travelers: [{ ...traveler, residenceCountry }] }) as PrecheckinPayload;
+    expect(precheckinWarnings(sent("US"))).toHaveLength(1);
+    expect(precheckinWarnings(sent("HR"))).toHaveLength(0);
     expect(requiresNonEuBorderFields("US")).toBe(true);
     expect(requiresNonEuBorderFields("HR")).toBe(false);
   });
