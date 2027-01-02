@@ -82,7 +82,7 @@ export interface ChangelogEntry {
 // Newest first. The renderer never sorts — order here is order shown.
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: "2027-01-03",
+    date: "2027-01-02",
     lead: {
       kind: "improved",
       title: {
@@ -142,37 +142,15 @@ export const CHANGELOG: ChangelogEntry[] = [
         },
       },
       {
-        kind: "fixed",
+        kind: "improved",
         text: {
-          en: "Calendars you add before signing in with a password are no longer lost.",
-          ru: "Календари, которые вы добавили до входа по паролю, больше не теряются.",
-          de: "Kalender, die Sie vor der Anmeldung mit Passwort hinzufügen, gehen nicht mehr verloren.",
-          fr: "Les calendriers ajoutés avant une connexion par mot de passe ne sont plus perdus.",
-          es: "Los calendarios añadidos antes de entrar con contraseña ya no se pierden.",
+          en: "Dates from other calendars show their source and say where to check the booking and payment.",
+          ru: "У дат из других календарей подписан источник и сказано, где проверить бронь и оплату.",
+          de: "Bei Tagen aus anderen Kalendern stehen die Quelle und der Ort, an dem Sie Buchung und Zahlung prüfen.",
+          fr: "Les dates venues d’autres calendriers indiquent leur source et où vérifier la réservation et le paiement.",
+          es: "Las fechas de otros calendarios indican su origen y dónde comprobar la reserva y el pago.",
         },
       },
-    ],
-  },
-  {
-    date: "2027-01-02",
-    lead: {
-      kind: "improved",
-      title: {
-        en: "See where dates came from",
-        ru: "Видно, откуда пришли даты",
-        de: "Woher die Tage stammen, ist jetzt sichtbar",
-        fr: "On voit d’où viennent les dates",
-        es: "Se ve de dónde vienen las fechas",
-      },
-      text: {
-        en: "Dates from other calendars show their source and say where to check the booking and payment.",
-        ru: "У дат из других календарей подписан источник и сказано, где проверить бронь и оплату.",
-        de: "Bei Tagen aus anderen Kalendern stehen die Quelle und der Ort, an dem Sie Buchung und Zahlung prüfen.",
-        fr: "Les dates venues d’autres calendriers indiquent leur source et où vérifier la réservation et le paiement.",
-        es: "Las fechas de otros calendarios indican su origen y dónde comprobar la reserva y el pago.",
-      },
-    },
-    changes: [
       {
         kind: "improved",
         text: {
@@ -191,6 +169,16 @@ export const CHANGELOG: ChangelogEntry[] = [
           de: "Die Buchungsdetails öffnen sich in Ihrer Sprache.",
           fr: "La fiche de réservation s’ouvre dans votre langue.",
           es: "La ficha de la reserva se abre en su idioma.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Calendars you add before signing in with a password are no longer lost.",
+          ru: "Календари, которые вы добавили до входа по паролю, больше не теряются.",
+          de: "Kalender, die Sie vor der Anmeldung mit Passwort hinzufügen, gehen nicht mehr verloren.",
+          fr: "Les calendriers ajoutés avant une connexion par mot de passe ne sont plus perdus.",
+          es: "Los calendarios añadidos antes de entrar con contraseña ya no se pierden.",
         },
       },
       {
