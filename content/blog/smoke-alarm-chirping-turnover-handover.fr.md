@@ -1,8 +1,8 @@
 ---
 slug: smoke-alarm-chirping-turnover-handover
 locale: fr
-title: "Détecteur de fumée qui bippe : suspendre la remise des clés"
-excerpt: "Un détecteur de fumée bippe pendant le ménage. Consignez le constat, désignez une personne compétente et vérifiez séparément si les voyageurs peuvent entrer."
+title: "Le détecteur de fumée bipe avant l’arrivée. Que dire aux voyageurs ?"
+excerpt: "Les voyageurs ont déjà le code de la porte. Comment les prévenir à temps et que demander au technicien si le détecteur de fumée ne fait plus de bruit ?"
 status: published
 tags:
   - cleaning:Cleaning
@@ -12,42 +12,27 @@ ogImageWidth: 1600
 ogImageHeight: 900
 
 tldr: |
-  - Agissez immédiatement en cas d’urgence possible, sans diagnostic à distance.
-  - Attribuez le problème à une personne avec une échéance de vérification avant l’arrivée.
-  - Distinguez ménage terminé, contrôle du détecteur et décision d’accès au logement.
+  En cas de suspicion d’incendie, d’alarme incendie ou d’alerte au monoxyde de carbone, sortez immédiatement si la voie est libre. Appelez les secours depuis un lieu sûr. Si vous ne pouvez pas sortir, appelez tout de suite et précisez où vous êtes. Attendez l’autorisation des secours pour rentrer.
 ---
 
-Imaginez que la personne chargée du ménage signale un bip répété du détecteur de fumée en fin d’intervention. Les lits sont prêts et les prochains voyageurs arrivent le jour même. Demander simplement de faire cesser le bruit pourrait laisser un appareil silencieux et un problème de sécurité non résolu.
+Si la personne qui fait le ménage vous appelle depuis l’appartement, ne lui demandez pas de rester pour enregistrer le bruit ou photographier le détecteur. Un message qui dit « ça bipe » ne permet pas de savoir si quelqu’un court un danger. Voici les consignes à suivre [en cas d’incendie](https://www.usfa.fema.gov/gallery/pictographs/escape-planning.html) ou [d’alerte au monoxyde de carbone](https://www.canada.ca/en/health-canada/services/publications/healthy-living/guidance-indoor-air-quality-professionals.html#a3.3.4).
 
-Une transmission utile précise ce qui a été observé, qui vérifiera l’appareil et qui confirmera la suite du programme d’arrivée. Le ménage terminé ne répond pas à ces questions.
+## Les voyageurs ont reçu le code hier
 
-## Écarter d’abord une situation d’urgence
+Supposons que les pompiers aient autorisé le retour dans l’appartement. Le détecteur du couloir émet encore un bip de temps en temps. Le technicien est en route et les voyageurs arrivent dans une heure.
 
-Si un incendie est suspecté ou qu’une alarme incendie ou de monoxyde de carbone retentit, quittez le logement et contactez les secours locaux depuis un lieu sûr. Suivez les consignes d’urgence sans attendre la réponse de l’hôte dans la conversation de ménage. Les [règles de sécurité des logements Airbnb](https://www.airbnb.com/help/article/2904) orientent vers les secours locaux en cas d’urgence et demandent que les détecteurs présents fonctionnent et soient régulièrement testés.
+**Appelez les voyageurs pour leur demander de ne pas entrer pour le moment.** Devant la porte, ils risquent de relire le message d’hier pour retrouver le code sans voir celui que vous venez d’envoyer. Si quelqu’un les attend avec les clés, prévenez aussi cette personne.
 
-Pour un bip intermittent signalé sans urgence identifiée, ne supposez pas qu’il suffit de changer une pile. Repérez l’appareil, la pièce et le constat exact. Une brève description de la répétition du son et des voyants visibles aidera la personne responsable à trouver le problème. Ces informations doivent être recueillies depuis une position sûre : une consigne de ménage ne doit pas demander de grimper ou de démonter l’appareil.
+Après l’appel, vous pouvez leur écrire dans la messagerie de la plateforme.
 
-Les [recommandations de l’USFA sur les détecteurs de fumée](https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/) renvoient aux instructions d’entretien du fabricant, mettent en garde contre la désactivation et réservent l’installation des détecteurs câblés aux électriciens qualifiés. Ne retirez pas une pile et ne débranchez pas un détecteur pour obtenir le silence.
+> Bonjour, nous avons appelé un technicien pour vérifier le détecteur de fumée dans le couloir. Merci de ne pas entrer pour le moment, même si vous avez le code. Pouvez-vous me confirmer que vous avez reçu ce message ? Je vous donnerai des nouvelles d’ici 14 h 30, même si la vérification est encore en cours.
 
-## Attribuer le contrôle en dehors du ménage
+À 14 h 30, les voyageurs comptent sur vous pour leur donner des nouvelles. Si vous ne pouvez pas les accueillir à l’heure prévue, contactez la plateforme et voyez avec eux où ils pourront loger.
 
-Confiez à une personne compétente la vérification du modèle concerné selon sa notice et les exigences locales applicables. Convenez de sa venue, de son accès autorisé et du moment où l’hôte recevra le résultat. Un rendez-vous prévu n’est pas un contrôle effectué. Si l’hôte habituel est indisponible, utilisez le [plan de contact entre deux séjours](/fr/blog/host-unavailable-turnover-contact) pour désigner qui décidera de l’accueil.
+## Le détecteur ne bipe plus. Peut-on laisser entrer les voyageurs ?
 
-Transmettez des faits : logement, pièce, emplacement du détecteur, heure du constat dans le fuseau du logement, comportement signalé et prochain responsable. Ne remplacez pas le constat par un diagnostic non confirmé tel que « pile vide ». Si des travaux sont prévus, la [transmission pour une visite de réparation](/fr/blog/repair-visit-cleaning-handover) aide à coordonner accès et préparation.
+Si le même modèle est installé dans la cuisine et dans le couloir, précisez au technicien que le bruit venait du couloir, près de la chambre. Demandez-lui sur quel appareil il est intervenu, ce qu’il a fait et si le test prévu par le fabricant a réussi.
 
-Les fiches de ménage RentTools comportent une date, un statut et des notes. Conservez un résultat fidèle au ménage réalisé pour le logement et la date concernés. Distinguez dans les notes le ménage restant du problème de détecteur non résolu. Même si le ménage est fini et qu’il est possible de rester en sécurité, cela ne prouve ni le fonctionnement de l’appareil ni la possibilité d’accueillir les voyageurs. Une note n’alerte pas un électricien, ne vérifie pas un détecteur et ne prouve pas qu’une tâche a été acceptée. Obtenez un accusé de réception direct par votre canal habituel.
+Selon le modèle, la pile est remplaçable ou intégrée. L’[agence américaine de prévention des incendies](https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/) met en garde contre le danger de débrancher le détecteur ou de retirer la pile pour faire cesser le bruit. [Airbnb](https://www.airbnb.com/help/article/2904) demande que les détecteurs installés fonctionnent et que les hôtes les testent régulièrement.
 
-## Clore le problème avant de confirmer l’accès
-
-Vérifiez la transmission avec ces points plutôt qu’avec « le bruit a cessé » :
-
-- La personne responsable a identifié l’appareil et décrit le contrôle effectué selon sa notice.
-- Les travaux nécessaires sont terminés ; le résultat et les éventuelles réserves sont clairement indiqués.
-- L’hôte a évalué séparément la préparation du logement et la possibilité d’y laisser entrer les voyageurs.
-- Les voyageurs et la personne qui remet les clés ont reçu le programme d’arrivée actuellement convenu.
-
-Le silence après une intervention ne prouve pas à lui seul qu’un détecteur fonctionne. Si le résultat reste incertain, ne confirmez pas que le logement est prêt et contactez la plateforme au sujet de l’arrivée prévue, au lieu de promettre un accès avant la fin du contrôle. Modifier la disponibilité future n’annule ni ne réorganise une réservation acceptée.
-
-Si une fermeture temporaire est nécessaire, suivez le [guide de blocage pour travaux et de réouverture](/fr/blog/maintenance-calendar-hold-reopening), en vérifiant chaque canal de réservation. La réouverture du calendrier et la fin du ménage exigent chacune leurs propres confirmations ; aucune ne résout automatiquement un problème de détecteur.
-
-Avant le prochain ménage, désignez le destinataire des signalements de sécurité et la personne qui confirme la possibilité d’accueillir les voyageurs. [Configurez vos logements dans RentTools](/fr/onboard) pour coordonner dates de ménage et notes de transmission, en laissant le contrôle des appareils aux personnes responsables.
+Une fois le bon fonctionnement du détecteur vérifié et tout danger écarté, écrivez aux voyageurs qu’ils peuvent entrer. Sans ce dernier message, ils risquent de continuer à attendre.
