@@ -29,6 +29,6 @@ Lassen Sie sich einen neuen Termin von beiden Seiten bestätigen. Wer außerhalb
 
 ## Was gehört in die Nachrichtenvorlage?
 
-Wenn es in RentTools bereits eine Vorlage für die Unterkunft gibt, öffnen Sie die Buchung und wählen Sie über **Generate message** die Vorlage aus. Lesen Sie die Vorschau und klicken Sie auf **Copy**. Fügen Sie den Text in den Chat mit dem Gast ein und ergänzen Sie dort vor dem Abschicken beide Uhrzeiten. Für die nächste Buchung genügt die Frage, wer den anderen die Tür öffnet.
+Wenn es in RentTools bereits eine Vorlage für die Unterkunft gibt, öffnen Sie die Buchung und wählen Sie beim Erstellen der Nachricht die Vorlage aus. Lesen Sie die Vorschau und kopieren Sie den Text. Fügen Sie den Text in den Chat mit dem Gast ein und ergänzen Sie dort vor dem Abschicken beide Uhrzeiten. Für die nächste Buchung genügt die Frage, wer den anderen die Tür öffnet.
 
 Der erste Gast reist womöglich auch als Erster wieder ab. Fragen Sie deshalb vor der Abreise, wer welchen Chip hat und wer ihn zurückgibt.

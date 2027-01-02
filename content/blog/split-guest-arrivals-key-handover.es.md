@@ -29,6 +29,6 @@ Si cambia la cita, pide confirmación tanto a tu compañera como a los huéspede
 
 ## Qué parte del mensaje puedes reutilizar
 
-Si ya tienes una plantilla para ese alojamiento en RentTools, abre la reserva, pulsa **Generate message** y elige la plantilla. Revisa el texto, pulsa **Copy** y pégalo en el chat con el huésped. Añade las dos horas antes de enviarlo. En la plantilla basta con guardar la pregunta sobre quién abrirá a los demás.
+Si ya tienes una plantilla para ese alojamiento en RentTools, abre la reserva y elige la plantilla en el menú para crear mensajes. Revisa el texto, cópialo y pégalo en el chat con el huésped. Añade las dos horas antes de enviarlo. En la plantilla basta con guardar la pregunta sobre quién abrirá a los demás.
 
 Puede que el primero en llegar también sea el primero en irse. Antes de que el grupo se separe, averigua quién tiene cada llave y quién la devolverá.

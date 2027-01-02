@@ -29,6 +29,6 @@ Si l’horaire change, demandez confirmation à votre collègue et aux voyageurs
 
 ## Garder la question pour la prochaine réservation
 
-Si vous avez déjà un modèle pour ce logement dans RentTools, ouvrez la réservation et choisissez le modèle sous **Generate message**. Relisez le texte, cliquez sur **Copy**, puis collez-le dans la conversation avec le voyageur. Ajoutez les deux horaires avant l’envoi. Dans le modèle, gardez simplement la question sur la personne qui ouvrira aux autres.
+Si vous avez déjà un modèle pour ce logement dans RentTools, ouvrez la réservation et choisissez ce modèle dans le menu de création de messages. Relisez le texte, copiez-le et collez-le dans la conversation avec le voyageur. Ajoutez les deux horaires avant l’envoi. Dans le modèle, gardez simplement la question sur la personne qui ouvrira aux autres.
 
 Le premier arrivé repartira peut-être avant ses amis. Tant que tout le monde est joignable, demandez qui a chaque badge et qui se chargera de le rendre.
