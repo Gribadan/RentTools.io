@@ -37,6 +37,7 @@ export interface Reservation {
   /** How this local row relates to its synced event. Claims overlap the
    *  source; extensions are separate Direct segments that abut it. */
   linkedEventRole?: "claim" | "extension" | null;
+  manualDateOverride?: string | null;
   /** Per-reservation messenger group URLs. Set when the host has
    *  created a one-off group chat for this booking (Telegram or
    *  WhatsApp) and saved its URL here, so the "Open group" button in

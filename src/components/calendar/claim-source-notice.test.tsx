@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/translations";
 import type { Reservation } from "@/lib/types";
@@ -42,6 +42,19 @@ function renderNotice(
 }
 
 describe("claim and source calendar notice", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2028, 3, 1));
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("hides past stays at local midnight on the last checkout day", () => {
+    vi.setSystemTime(new Date(2028, 3, 15, 23, 59));
+    expect(renderNotice()).toContain("Example stay");
+    vi.setSystemTime(new Date(2028, 3, 16));
+    expect(renderNotice()).toBe("");
+  });
+
   it("shows both date ranges and why occupancy remains blocked, without change actions", () => {
     const markup = renderNotice();
     expect(markup).toContain('role="status"');

@@ -171,6 +171,35 @@ describe("PATCH /api/reservations/:id — date edits", () => {
     expect(mocks.logAudit).not.toHaveBeenCalled();
   });
 
+  it("records the actual source dates only on a host date change", async () => {
+    mocks.reservationFindUnique.mockResolvedValue({ ...original, linkedEventRole: "claim" });
+    mocks.calendarEventFindFirst.mockResolvedValueOnce(linkedSource);
+    const response = await PATCH(
+      patchRequest({ checkOut: "2026-08-25", manualDateOverride: "ignored" }), patchParams(),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.reservationUpdate.mock.calls[0][0].data.manualDateOverride)
+      .toBe("2026-08-19/2026-08-25/2026-08-19/2026-08-23");
+  });
+
+  it("does not acknowledge a changed feed while editing guest details", async () => {
+    mocks.reservationFindUnique.mockResolvedValue({ ...original, linkedEventRole: "claim" });
+    mocks.calendarEventFindFirst.mockResolvedValueOnce({ ...linkedSource, endDate: "2026-08-24" });
+    const response = await PATCH(
+      patchRequest({ name: "Guest", checkOut: linkedSource.endDate, manualDateOverride: "ignored" }), patchParams(),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.reservationUpdate.mock.calls[0][0].data).not.toHaveProperty("manualDateOverride");
+  });
+
+  it("clears a manual override when both ranges match again", async () => {
+    mocks.reservationFindUnique.mockResolvedValue({ ...original, linkedEventRole: "claim" });
+    mocks.calendarEventFindFirst.mockResolvedValueOnce({ ...linkedSource, endDate: "2026-08-24" });
+    const response = await PATCH(patchRequest({ checkOut: "2026-08-24" }), patchParams());
+    expect(response.status).toBe(200);
+    expect(mocks.reservationUpdate.mock.calls[0][0].data.manualDateOverride).toBeNull();
+  });
+
   it("excludes only the reservation's exact linked source from the synced-overlap query", async () => {
     mocks.calendarEventFindFirst
       .mockResolvedValueOnce(linkedSource)

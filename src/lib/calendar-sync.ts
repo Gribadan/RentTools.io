@@ -25,7 +25,7 @@ async function refreshUneditedClaims(
       checkIn: { gte: new Date(previous.startDate), lt: new Date(addDays(previous.startDate, 1)) },
       checkOut: { gte: new Date(previous.endDate), lt: new Date(addDays(previous.endDate, 1)) },
     },
-    data: { checkIn: new Date(next.startDate), checkOut: new Date(next.endDate) },
+    data: { checkIn: new Date(next.startDate), checkOut: new Date(next.endDate), manualDateOverride: null },
   });
 }
 
@@ -355,6 +355,7 @@ export async function syncAllCalendars(opts?: {
                         linkedEventUid: null,
                         linkedEventPlatform: null,
                         linkedEventRole: null,
+                        manualDateOverride: null,
                       },
                     });
                     unlinkedReservations += unlinked.count;
@@ -505,6 +506,7 @@ export async function syncAllCalendars(opts?: {
               linkedEventUid: null,
               linkedEventPlatform: null,
               linkedEventRole: null,
+              manualDateOverride: null,
             },
           });
           await log(

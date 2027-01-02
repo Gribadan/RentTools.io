@@ -283,6 +283,7 @@ model Reservation {
   linkedEventUid      String? // UID is unique only inside one platform feed
   linkedEventPlatform String? // exact source platform paired with linkedEventUid
   linkedEventRole     String? // "claim" (overlaps source) | "extension" (abuts source)
+  manualDateOverride  String? // Local and source date pairs at the last manual claim date edit
   // Per-reservation messenger group chat. The host creates a one-off
   // group for THIS booking (different from User.tgGroupInviteUrl, which
   // is a host-wide invite link sent to every guest) and saves the URL

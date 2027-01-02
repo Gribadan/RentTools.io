@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Property, Reservation } from "@/lib/types";
 import { CalendarGrid } from "./calendar-grid";
+import { claimDisplayBars } from "./claim-source-mismatches";
 import { buildCalendarExportText } from "./calendar-export";
 import { useCalendarData, type CalendarData } from "./use-calendar-data";
 import type { CalendarEvent } from "./types";
@@ -78,6 +79,29 @@ afterEach(() => {
 });
 
 describe("calendar checkout dates", () => {
+  it("paints only host-added nights as Direct without creating separate stays", () => {
+    const source = { ...event("2026-10-12"), startDate: "2026-10-10" };
+    const edited: Reservation = {
+      ...reservation, linkedEventRole: "claim", linkedEventUid: source.uid,
+      manualDateOverride: "2026-10-09/2026-10-13/2026-10-10/2026-10-12",
+    };
+    const data = calendarData(property([edited]), [source]);
+    const painted = claimDisplayBars(data.bars, [edited], [source]);
+    expect(painted).toMatchObject([
+      { startDate: "2026-10-09", endDate: "2026-10-10", isManualPart: true, linkedAfter: true },
+      { startDate: "2026-10-10", endDate: "2026-10-12", linkedBefore: true, linkedAfter: true },
+      { startDate: "2026-10-12", endDate: "2026-10-13", isManualPart: true, linkedBefore: true },
+    ]);
+    expect(painted.every(part => part.reservationId === edited.id && !part.isExtension && part.rowIdx === 0)).toBe(true);
+    const markup = renderGrid({ bars: painted });
+    expect(markup).toContain("Direct · Guest");
+    expect(markup).toContain("repeating-linear-gradient");
+    expect(markup).not.toContain("Open extension actions");
+    expect(data.bars).toMatchObject([{ startDate: "2026-10-09", endDate: "2026-10-13" }]);
+    expect(claimDisplayBars(data.bars, [edited], [{ ...source, endDate: "2026-10-13" }])).toEqual(data.bars);
+    expect(claimDisplayBars(data.bars, [edited], [])).toEqual(data.bars);
+  });
+
   it("keeps reservation dates and exported dates stable in a western timezone", () => {
     vi.stubEnv("TZ", "America/Los_Angeles");
     expect(new Date(reservation.checkIn).getDate()).toBe(8);
